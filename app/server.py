@@ -267,6 +267,69 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FACTIONS = ("", "BEAR", "USEC")
 
 
+# Quêtes en cours de Tuhiva (captures d'écran du 03/12/2026), mises d'office à la première ouverture
+# d'un compte admin qui n'a encore aucune quête (la page les marque « en cours », et terminées celles d'avant).
+DEPART_FACTION = "USEC"
+DEPART_QUETES = [
+    "675c047fa46173572a0bd878",  # Shipment Tracking
+    "639135d89444fb141f4e6eea",  # Population Census
+    "59689ee586f7740d1570bbd5",  # Sanitary Standards
+    "64f3176921045e77405d63b5",  # Paramedic
+    "596a1e6c86f7741ddc2d3206",  # General Wares
+    "639135e0fa894f0a866afde6",  # Urban Medicine
+    "666314b696a9349baa021bac",  # Quality Standard
+    "5a68665c86f774255929b4c7",  # Health Care Privacy - Part 3
+    "5b47926a86f7747ccc057c15",  # Informed Means Armed
+    "64f5e20652fc01298e2c61e3",  # Beyond the Red Meat
+    "64f6aafd67e11a7c6206e0d0",  # The Secret Recipe
+    "5b4795fb86f7745876267770",  # Chumming
+    "639135c3744e452011470807",  # House Arrest
+    "597a0b2986f77426d66c0633",  # Chemical - Part 2
+    "675c1d6d59b0575973008fc7",  # Seizing the Initiative
+    "5a27b7a786f774579c3eb376",  # Tigr Safari
+    "5a27bafb86f7741c73584017",  # Chemical Experiments
+    "6a5ccda873f06065630d61b0",  # Secret Message
+    "5a03296886f774569778596a",  # I Need More Power
+    "639135f286e646067c176a87",  # Revision - Streets of Tarkov
+    "639282134ed9512be67647ed",  # Road Closed
+    "639135534b15ca31f76bc317",  # Your Car Needs a Service
+    "5ac3475486f7741d6224abd3",  # Bad Habit
+    "60e71d6d7fcf9c556f325055",  # The Courier
+    "639135e8c115f907b14700aa",  # Surveillance
+    "5ac345dc86f774288030817f",  # Playing the Market
+    "6573382e557ff128bf3da536",  # The Secret to Productivity
+    "66aa74571e5e199ecd094f18",  # Secrets of Polikhim
+    "5ac3477486f7741d651d6885",  # Scout
+    "639136fa9444fb141f4e6eee",  # Watching You
+    "6089732b59b92115597ad789",  # Surplus Goods
+    "6089736efa70fc097863b8f6",  # Back Door
+    "6179b3bdc7560e13d23eeb8d",  # Corporate Secrets
+    "64ee9df4496db64f9b7a4432",  # The Door
+    "5ae4490786f7744ca822adcc",  # Dressed to Kill
+    "65734c186dc1e402c80dc19e",  # Dandies
+    "675c085d59b0575973005f52",  # Break the Deal
+    "638fcd23dc65553116701d33",  # Audit
+    "5ae4495086f77443c122bc40",  # Sew it Good - Part 1
+    "5d25e2c386f77443e7549029",  # The Huntsman Path - Trophy
+    "66b38c7bf85b8bf7250f9cb6",  # Rough Tarkov
+    "639136e84ed9512be67647db",  # Cease Fire!
+    "64e7b971f9d6fa49d6769b44",  # The Huntsman Path - Big Game
+    "66b38e144f2ab7cc530c3fe7",  # Every Hunter Knows This
+    "5bc4776586f774512d07cf05",  # The Tarkov Shooter - Part 1
+    "5d25aed386f77442734d25d2",  # The Survivalist Path - Unprotected but Dangerous
+    "665eeacf5d86b6c8aa03c79b",  # Thirsty - Hounds
+    "675c15fbf7da9792a4059871",  # Provide Viewership
+    "697878057aa1273126030fb0",  # Arena Business [PVE ZONE]
+    "69788d4e963f08d9140bce19",  # Professional Fitness - Part 1 [PVE ZONE]
+    "68341d7d7559f4e6d50bc0db",  # Create a Distraction - Part 2 [PVE ZONE]
+]
+
+
+def depart():
+    """Quêtes de départ (DEPART_QUETES), pour un compte admin qui n'a encore aucune quête."""
+    return {"faction": DEPART_FACTION, "actives": list(DEPART_QUETES)}
+
+
 def id_joueur(email):
     return "j" + hashlib.sha256(("tarkov:" + email).encode("utf-8")).hexdigest()[:16]
 
@@ -648,9 +711,15 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if not any(j["moi"] for j in joueurs):
                 joueurs.append({"id": mon_id, "nom": moi["nom"] or "Moi", "rev": 0, "maj": "", "data": progression_neuve(), "moi": True})
             joueurs.sort(key=lambda j: (not j["moi"], j["nom"].lower()))
-            return self._json(200, {"env": ENV, "connexion": "appli" if PORTAIL else "local",
-                                    "moi": {"id": mon_id, "nom": moi["nom"], "admin": moi["admin"]},
-                                    "joueurs": joueurs, "jeu": self._etat_jeu()})
+            reponse = {"env": ENV, "connexion": "appli" if PORTAIL else "local",
+                       "moi": {"id": mon_id, "nom": moi["nom"], "admin": moi["admin"]},
+                       "joueurs": joueurs, "jeu": self._etat_jeu()}
+            mienne = next(j for j in joueurs if j["moi"])["data"]
+            if moi["admin"] and not (mienne.get("q") if isinstance(mienne, dict) else None):
+                dep = depart()
+                if dep:
+                    reponse["depart"] = dep   # quêtes de départ de Tuhiva (app/depart.json), mises par la page
+            return self._json(200, reponse)
         if chemin == "/api/jeu":
             # Données publiques du jeu : lisibles sans connexion (rien de personnel), gardées en cache par le téléphone.
             f = fichier_jeu()

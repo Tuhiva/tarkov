@@ -601,6 +601,7 @@ function prendre(j) {
   state.connexion = j.connexion === 'appli' ? 'appli' : 'local';
   state.moi = j.moi || {};
   state.jeuEtat = j.jeu || null;
+  state.depart = j.depart || null;
   state.joueurs = (j.joueurs || []).map(x => ({ ...x, data: normaliser(x.data) }));
   const m = moi();
   if (m) { for (const fn of state.attente) fn(m.data); state.rev = m.rev; }
@@ -1442,6 +1443,20 @@ function attente(texte) {
   const z = $('#ecran-attente');
   z.hidden = !texte; z.textContent = texte || '';
 }
+function mettreDepart() {
+  // Première ouverture de Tuhiva : ses quêtes en cours (données par le serveur, app/depart.json) sont mises d'office.
+  const d = state.depart;
+  state.depart = null;
+  if (!d || !Array.isArray(d.actives) || Object.keys(progression().q).length) return;
+  const ids = d.actives.filter(id => Q.has(id));
+  if (!ids.length) return;
+  modifier(p => {
+    if (Object.keys(p.q).length) return;
+    if (!p.faction && d.faction) p.faction = d.faction;
+    for (const id of ids) if (etatQ(p, id) !== 'a') marquer(p, id, 'a');
+  });
+  toast(`Tes ${pluriel(ids.length, 'quête')} en cours sont ajoutées.`);
+}
 (async function demarrer() {
   attente('Chargement…');
   try {
@@ -1456,6 +1471,7 @@ function attente(texte) {
   attente('Chargement des quêtes du jeu…');
   try { await chargerJeu(); } catch (e) { attente(e.message); return; }
   attente('');
+  mettreDepart();
   montrerVue();
 })();
 </script>

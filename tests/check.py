@@ -204,6 +204,8 @@ try:
         verifier(code == 404, e + "un chemin piégé passe pour un plan")
         code, d = donnees_de(port, TUHIVA)
         verifier(code == 200 and len(d["joueurs"]) == 1 and d["joueurs"][0]["moi"] and d["joueurs"][0]["rev"] == 0, e + "progression de départ incorrecte")
+        dep = d.get("depart") or {}
+        verifier(len(dep.get("actives", [])) >= 40 and dep.get("faction") == "USEC", e + "les quêtes de départ de Tuhiva (depart.json) ne sont pas données")
         code, corps, _, _ = appel(port, "/api/progression", "PUT", {"rev": 0, "data": PROG}, TUHIVA)
         verifier(code == 200 and json.loads(corps)["rev"] == 1, e + f"Tuhiva ne peut pas enregistrer ({code} {corps[:200]!r})")
         code, _, _, _ = appel(port, "/api/progression", "PUT", {"rev": 0, "data": PROG}, TUHIVA)
@@ -221,10 +223,12 @@ try:
         verifier(code == 200 and moi_n and moi_n[0]["data"]["q"] == {} and tuh and tuh[0]["data"]["niveau"] == 15 and not tuh[0]["moi"],
                  e + "un ami ne voit pas la progression de Tuhiva à côté de la sienne")
         verifier("tuhiva@exemple.pf" not in json.dumps(d), e + "les e-mails des autres joueurs sont envoyés")
+        verifier("depart" not in d, e + "un ami (pas admin) reçoit les quêtes de départ de Tuhiva")
         code, _, _, _ = appel(port, "/api/progression", "PUT", {"rev": 0, "data": dict(PROG, niveau=3)}, NAEA)
         _, d = donnees_de(port, TUHIVA)
         tuh = [x for x in d["joueurs"] if x["moi"]][0]
         verifier(code == 200 and tuh["data"]["niveau"] == 15 and len(d["joueurs"]) == 2, e + "l'enregistrement d'un ami touche la progression de Tuhiva")
+        verifier("depart" not in d, e + "les quêtes de départ reviennent alors que Tuhiva a déjà des quêtes")
         code, _, _, _ = appel(port, "/api/admin/jeu", "POST", {}, NAEA)
         verifier(code == 403, e + f"un ami peut relancer la lecture de tarkov.dev ({code})")
         code, _, _, _ = appel(port, "/api/admin/jeu", "POST", {}, TUHIVA)
