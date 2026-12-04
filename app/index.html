@@ -193,6 +193,8 @@ section.vue{padding-top:6px}
 .plan-monde img{pointer-events:none}
 .plan-outils{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .plan-outils button{appearance:none;border:0;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);color:var(--mer);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lien-wiki{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 4px;text-decoration:none}
+.lien-wiki::after{content:"↗";font-weight:500}
 .plan-info{margin:8px 2px 0;font-size:14.5px;color:var(--ink-2);min-height:20px}
 .plan-info b{color:var(--ink)}
 .legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink-2);margin:8px 2px 0}
@@ -367,6 +369,7 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
           <p class="plan-info" id="plan-info"></p>
           <div class="legende" id="plan-legende"></div>
         </div>
+        <a class="btn contour petit lien-wiki" id="r-wiki" target="_blank" rel="noopener noreferrer" href="https://escapefromtarkov.fandom.com/fr/wiki/Cartes">Voir la carte sur le wiki</a>
       </div>
       <div class="col-d" id="r-liste"></div>
     </div>
@@ -1347,6 +1350,9 @@ function afficherRaid() {
   $('#r-joueurs').hidden = !amis.length;
   $('#r-joueurs').innerHTML = amis.length ? `<span class="meta" style="align-self:center;flex:none">Avec :</span>` + amis.map(a => `<button class="puce-f" type="button" data-avec="${a.id}" aria-pressed="${state.avec.has(a.id)}"><i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)}</button>`).join('') : '';
   const nn = state.carte;
+  const nomWiki = nomCarte(carteDuGroupe(nn));
+  $('#r-wiki').href = 'https://escapefromtarkov.fandom.com/fr/wiki/Special:Search?go=Go&search=' + encodeURIComponent(nomWiki);
+  $('#r-wiki').textContent = `Voir la carte « ${nomWiki} » sur le wiki`;
   const { entrees, ailleurs } = preparerRaid(nn);
   const emp = aEmporter(entrees, nn);
   const plusieurs = participants().length > 1;

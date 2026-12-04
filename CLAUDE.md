@@ -46,6 +46,8 @@ Onglets : Quêtes, Raid, Objets, Planque, Équipe.
 
 Onglet Quêtes (demande de Tuhiva, 04/12/2026) : rangée de têtes de marchands (`#q-marchands`, pastille = nombre de quêtes pour le filtre choisi) ; on ne voit que les quêtes du marchand touché (retenu dans le navigateur, `tq-marchand`). Pendant une recherche, tous les marchands sont montrés.
 
+Sous le plan, bouton « Voir la carte « … » sur le wiki » (demande de Tuhiva, 04/12/2026) : recherche du nom français de la carte sur le wiki fandom FR (`Special:Search?go=Go`, ouvre la page si le titre existe).
+
 Onglet Raid, « Plan conseillé » (demande de Tuhiva, 04/12/2026), par défaut ; « Toutes les quêtes de la carte » à côté. `planRaid()` : note chaque quête en cours sur la carte (étapes ici, finie dans ce raid +3, débloque d'autres quêtes, beaucoup de tirs −2), en prend 3 ou 4 en préférant celles dont les objectifs sont proches (`PROCHE` = 60 m) ; trajet le plus court entre les étapes qui ont un point (on essaie chaque départ, puis le plus proche), étapes à moins de 60 m regroupées (« à faire en même temps »), sortie PMC la plus proche à la fin (pas les sorties Co-op). Le plan montre les numéros et le trajet en pointillés.
 
 ## Version de test : https://tarkov-test.tuhiva.fr (branche `test`)
