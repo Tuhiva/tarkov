@@ -167,6 +167,10 @@ with tempfile.TemporaryDirectory() as tmp:
         verifier("<script" not in svg and 'display:none' in svg, "[jeu] le plan n'est pas nettoyé (étages cachés, rien d'actif)")
         verifier(j["planque"] and all(n["it"] is not None for s in j["planque"] for n in s["nv"]), "[jeu] planque mal rangée")
         sale = jeu.preparer_plan(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="x()"><script>alert(1)</script><g id="Ground_Level"><a href="https://exemple.pf"><rect width="1" height="1"/></a></g><g id="Second_Floor"/></svg>', "Ground_Level")[0].decode()
+        verifier(jeu.traduire("Sanitary Standards") == "Normes sanitaires"
+                 and jeu.traduire("Hand over the found in raid item: Gas analyzer", {"gas analyzer": "Analyseur de gaz"}) == "Remettre l'objet trouvé en raid : Analyseur de gaz"
+                 and jeu.traduire("Gunsmith Master - Part 3") == "Maître armurier - Partie 3"
+                 and jeu.traduire("Texte inconnu") == "Texte inconnu", "[jeu] les traductions des textes restés en anglais ne marchent pas")
         verifier("script" not in sale and "onload" not in sale and "exemple.pf" not in sale and "Second_Floor" in sale, "[jeu] un plan piégé n'est pas nettoyé")
     except Exception as e:
         problemes.append(f"[jeu] les données de l'exemple ne se rangent pas : {e!r}")

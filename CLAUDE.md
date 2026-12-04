@@ -22,6 +22,7 @@ Choix de Tuhiva (03/12/2026) :
 - Calage des plans : `maps.json` de the-hideout/tarkov-dev ; plans SVG : the-hideout/tarkov-dev-svg-maps (nettoyés par `preparer_plan` : pas de script, pas de lien externe). Pas de plan pour Lab, Icebreaker, Labyrinth.
 - `construire()` fait un `jeu.json` compact (quêtes, objets utiles, cartes, marchands, planque). Le serveur le relit toutes les 12 h (`TARKOV_MAJ_HEURES`) dans un fil à part et garde l'ancien en cas d'échec. Un admin peut forcer : onglet Équipe, « Relire tarkov.dev maintenant ».
 - Projection des positions sur le plan : comme le code de tarkov-dev (rotation `coordinateRotation`, `transform`, `svgBounds`).
+- **Tout en français, l'anglais en sous-titre** (demande de Tuhiva, 04/12/2026) : quand tarkov.dev n'a pas de français (ou l'a laissé en anglais), `jeu.py` traduit avec `TRADUCTIONS` (texte anglais exact → français, écrit à la main) puis les règles de `traduire()` (« Hand over the found in raid item: X » avec le nom français de l'objet, « - Part N », « [PVE ZONE] »…). Nouveau texte resté en anglais : l'ajouter à `TRADUCTIONS`. Quand `jeu.py` change, le serveur refait `jeu.json` tout seul au démarrage (`jeu_plus_ancien_que_le_code`).
 - `tests/exemple/` : quelques quêtes et la carte Factory, pour que `tests/check.py` ne dépende pas d'internet.
 
 ## Progression des joueurs

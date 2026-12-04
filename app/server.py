@@ -250,10 +250,18 @@ def maj_jeu():
         VERROU_JEU.release()
 
 
+def jeu_plus_ancien_que_le_code():
+    """Vrai si jeu.json a été fait par une version d'avant de jeu.py (nouvelles traductions, par exemple)."""
+    try:
+        return fichier_jeu().stat().st_mtime < Path(jeu.__file__).stat().st_mtime
+    except OSError:
+        return False
+
+
 def boucle_jeu():
     while True:
         age = age_jeu()
-        if age is None or (MAJ_HEURES > 0 and age > MAJ_HEURES * 3600):
+        if age is None or (MAJ_HEURES > 0 and age > MAJ_HEURES * 3600) or jeu_plus_ancien_que_le_code():
             if not maj_jeu() and age is None:
                 time.sleep(600)       # rien du tout : on réessaie dans 10 minutes
                 continue
