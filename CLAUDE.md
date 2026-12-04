@@ -23,6 +23,7 @@ Choix de Tuhiva (03/12/2026) :
 - `construire()` fait un `jeu.json` compact (quêtes, objets utiles, cartes, marchands, planque). Le serveur le relit toutes les 12 h (`TARKOV_MAJ_HEURES`) dans un fil à part et garde l'ancien en cas d'échec. Un admin peut forcer : onglet Équipe, « Relire tarkov.dev maintenant ».
 - Projection des positions sur le plan : comme le code de tarkov-dev (rotation `coordinateRotation`, `transform`, `svgBounds`).
 - **Tout en français, l'anglais en sous-titre** (demande de Tuhiva, 04/12/2026) : quand tarkov.dev n'a pas de français (ou l'a laissé en anglais), `jeu.py` traduit avec `TRADUCTIONS` (texte anglais exact → français, écrit à la main) puis les règles de `traduire()` (« Hand over the found in raid item: X » avec le nom français de l'objet, « - Part N », « [PVE ZONE] »…). Nouveau texte resté en anglais : l'ajouter à `TRADUCTIONS`. Quand `jeu.py` change, le serveur refait `jeu.json` tout seul au démarrage (`jeu_plus_ancien_que_le_code`).
+- **Comparé au wiki français** (escapefromtarkov.fandom.com/fr, 04/12/2026) : noms français des quêtes repris du wiki quand tarkov.dev n'en a pas (Boulot tranquille, Clé de la ville, Jusqu'au bout…). Le wiki est souvent en retard sur le jeu (objectifs d'avant la 1.0) : on garde les objectifs et les objets de tarkov.dev. Depuis le conteneur, fandom est bloqué : passer par le navigateur de Tuhiva (API `/fr/api.php`).
 - `tests/exemple/` : quelques quêtes et la carte Factory, pour que `tests/check.py` ne dépende pas d'internet.
 
 ## Progression des joueurs
@@ -42,6 +43,8 @@ Choix de Tuhiva (03/12/2026) :
 Couleurs et polices de Tuhiva/pret-maman (`--mer #0a4d68`, `--bg #EDF3F5`, `--accent #0B6E66`, `--lagon #6FD9CB`, Barlow). Téléphone : barre d'onglets blanche flottante en bas. Grand écran (≥ 900 px) : onglets dans l'en-tête, vues en deux colonnes. Icônes : viseur blanc sur bleu mer (jaunes en test).
 
 Onglets : Quêtes, Raid, Objets, Planque, Équipe.
+
+Onglet Quêtes (demande de Tuhiva, 04/12/2026) : rangée de têtes de marchands (`#q-marchands`, pastille = nombre de quêtes pour le filtre choisi) ; on ne voit que les quêtes du marchand touché (retenu dans le navigateur, `tq-marchand`). Pendant une recherche, tous les marchands sont montrés.
 
 Onglet Raid, « Plan conseillé » (demande de Tuhiva, 04/12/2026), par défaut ; « Toutes les quêtes de la carte » à côté. `planRaid()` : note chaque quête en cours sur la carte (étapes ici, finie dans ce raid +3, débloque d'autres quêtes, beaucoup de tirs −2), en prend 3 ou 4 en préférant celles dont les objectifs sont proches (`PROCHE` = 60 m) ; trajet le plus court entre les étapes qui ont un point (on essaie chaque départ, puis le plus proche), étapes à moins de 60 m regroupées (« à faire en même temps »), sortie PMC la plus proche à la fin (pas les sorties Co-op). Le plan montre les numéros et le trajet en pointillés.
 
