@@ -193,8 +193,15 @@ section.vue{padding-top:6px}
 .plan-monde img{pointer-events:none}
 .plan-outils{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .plan-outils button{appearance:none;border:0;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);color:var(--mer);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.lien-wiki{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 4px;text-decoration:none}
-.lien-wiki::after{content:"↗";font-weight:500}
+.lien-wiki{display:flex;width:100%;align-items:center;justify-content:center;gap:6px;margin:10px 0 4px}
+.lien-wiki[hidden]{display:none}
+#dlg-wiki{width:min(1100px,100%)}
+#dlg-wiki .cadre{display:flex;flex-direction:column;gap:10px;height:92vh}
+.wiki-vue{flex:1;min-height:0;overflow:auto;border-radius:14px;background:#163238;touch-action:pan-x pan-y pinch-zoom}
+.wiki-vue img{display:block;width:100%;height:auto;max-width:none}
+.wiki-outils{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wiki-credit{margin:0;font-size:12.5px;line-height:17px;color:var(--ink-3)}
+.wiki-credit a{color:var(--ink-2)}
 .plan-info{margin:8px 2px 0;font-size:14.5px;color:var(--ink-2);min-height:20px}
 .plan-info b{color:var(--ink)}
 .legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink-2);margin:8px 2px 0}
@@ -369,7 +376,7 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
           <p class="plan-info" id="plan-info"></p>
           <div class="legende" id="plan-legende"></div>
         </div>
-        <a class="btn contour petit lien-wiki" id="r-wiki" target="_blank" rel="noopener noreferrer" href="https://escapefromtarkov.fandom.com/fr/wiki/Cartes">Voir la carte sur le wiki</a>
+        <button class="btn contour petit lien-wiki" type="button" id="r-wiki" hidden>Carte du wiki</button>
       </div>
       <div class="col-d" id="r-liste"></div>
     </div>
@@ -461,6 +468,20 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
 </dialog>
 
 <!-- ======== Ajouter ses quêtes en cours ======== -->
+<dialog id="dlg-wiki" aria-labelledby="dw-titre">
+  <div class="cadre">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">×</button>
+    <h2 id="dw-titre" style="padding-right:44px"></h2>
+    <div class="puces" id="dw-choix" role="group" aria-label="Version de la carte"></div>
+    <div class="wiki-vue" id="dw-vue"><img id="dw-img" alt=""></div>
+    <div class="wiki-outils">
+      <button class="btn sec petit" type="button" data-zoom="-1" aria-label="Rétrécir">−</button>
+      <button class="btn sec petit" type="button" data-zoom="1" aria-label="Agrandir">+</button>
+      <span class="meta" id="dw-zoom"></span>
+    </div>
+    <p class="wiki-credit" id="dw-credit"></p>
+  </div>
+</dialog>
 <dialog id="dlg-import" aria-labelledby="di-titre">
   <div class="cadre">
     <button class="fermer" type="button" data-fermer aria-label="Fermer">×</button>
@@ -636,6 +657,7 @@ function prendre(j) {
   for (const id of [...state.avec]) if (!state.joueurs.some(x => x.id === id)) state.avec.delete(id);
 }
 async function chargerJeu() {
+  if (!WIKI) chargerWiki();
   const r = await fetch('api/jeu', { credentials: 'same-origin' });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j || !Array.isArray(j.quetes)) throw new Error((j && j.erreur) || 'Les données du jeu ne sont pas disponibles.');
@@ -735,6 +757,38 @@ function afficherHero() {
   $('#h-total').textContent = qs.length;
   $('#h-jauge i').style.width = (qs.length ? Math.round(100 * finies / qs.length) : 0) + '%';
   $('#h-jauge').setAttribute('aria-label', `${finies} quêtes terminées sur ${qs.length}`);
+}
+
+/* ---------- Cartes du wiki français (gardées par le serveur) ---------- */
+let WIKI = null;
+const ZOOMS = [1, 1.5, 2, 3, 4];
+const wikiVue = { nn: '', i: 0, z: 0 };
+async function chargerWiki() {
+  if (state.mode !== 'serveur') return;
+  try {
+    const r = await fetch('api/wiki', { credentials: 'same-origin' });
+    WIKI = r.ok ? await r.json() : {};
+  } catch (e) { WIKI = {}; }
+  if (state.vue === 'raid' && J) afficherRaid();
+}
+function montrerWiki() {
+  const w = WIKI[wikiVue.nn], im = w.images[wikiVue.i];
+  $('#dw-titre').textContent = `${nomCarte(carteDuGroupe(wikiVue.nn))} : carte du wiki`;
+  $('#dw-choix').hidden = w.images.length < 2;
+  $('#dw-choix').innerHTML = w.images.map((x, i) => `<button class="puce-f" type="button" data-wiki-i="${i}" aria-pressed="${i === wikiVue.i}">${esc(x.titre)}</button>`).join('');
+  const img = $('#dw-img');
+  if (img.dataset.f !== im.f) { img.dataset.f = im.f; img.src = 'api/wiki/' + encodeURIComponent(im.f); img.alt = 'Carte ' + im.titre; }
+  img.style.width = (ZOOMS[wikiVue.z] * 100) + '%';
+  $('#dw-zoom').textContent = ZOOMS[wikiVue.z] === 1 ? 'Écarte deux doigts ou touche + pour zoomer' : `Zoom × ${ZOOMS[wikiVue.z]}`;
+  $('#dw-credit').innerHTML = `Image : <a href="${esc(im.source || w.lien)}" target="_blank" rel="noopener noreferrer">${esc(im.titre)}</a>, page « <a href="${esc(w.lien)}" target="_blank" rel="noopener noreferrer">${esc(w.page)}</a> » du wiki Escape from Tarkov (Fandom), licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA</a>. Copie gardée par l'appli, mise à jour chaque semaine.`;
+}
+function zoomWiki(sens) {
+  const vue = $('#dw-vue'), avant = ZOOMS[wikiVue.z];
+  wikiVue.z = Math.max(0, Math.min(ZOOMS.length - 1, wikiVue.z + sens));
+  const k = ZOOMS[wikiVue.z] / avant;
+  const cx = vue.scrollLeft + vue.clientWidth / 2, cy = vue.scrollTop + vue.clientHeight / 2;
+  montrerWiki();
+  vue.scrollLeft = cx * k - vue.clientWidth / 2; vue.scrollTop = cy * k - vue.clientHeight / 2;
 }
 
 /* ---------- Quêtes ---------- */
@@ -978,6 +1032,18 @@ document.addEventListener('click', e => {
   if (a) { location.hash = '#' + a.dataset.aller; }
 });
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+$('#r-wiki').addEventListener('click', () => {
+  if (!WIKI || !WIKI[state.carte]) return;
+  if (wikiVue.nn !== state.carte) Object.assign(wikiVue, { nn: state.carte, i: 0, z: 0 });
+  montrerWiki();
+  $('#dlg-wiki').showModal();
+});
+$('#dlg-wiki').addEventListener('click', e => {
+  const c = e.target.closest('[data-wiki-i]');
+  if (c) { wikiVue.i = +c.dataset.wikiI; wikiVue.z = 0; montrerWiki(); $('#dw-vue').scrollTo(0, 0); return; }
+  const z = e.target.closest('[data-zoom]');
+  if (z) zoomWiki(+z.dataset.zoom);
+});
 $('#q-marchands').addEventListener('click', e => {
   const b = e.target.closest('[data-marchand]'); if (!b) return;
   state.marchandQ = b.dataset.marchand;
@@ -1350,9 +1416,9 @@ function afficherRaid() {
   $('#r-joueurs').hidden = !amis.length;
   $('#r-joueurs').innerHTML = amis.length ? `<span class="meta" style="align-self:center;flex:none">Avec :</span>` + amis.map(a => `<button class="puce-f" type="button" data-avec="${a.id}" aria-pressed="${state.avec.has(a.id)}"><i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)}</button>`).join('') : '';
   const nn = state.carte;
-  const nomWiki = nomCarte(carteDuGroupe(nn));
-  $('#r-wiki').href = 'https://escapefromtarkov.fandom.com/fr/wiki/Special:Search?go=Go&search=' + encodeURIComponent(nomWiki);
-  $('#r-wiki').textContent = `Voir la carte « ${nomWiki} » sur le wiki`;
+  const w = WIKI && WIKI[nn];
+  $('#r-wiki').hidden = !w;
+  if (w) $('#r-wiki').textContent = `Carte « ${nomCarte(carteDuGroupe(nn))} » du wiki` + (w.images.length > 1 ? ` (${w.images.length})` : '');
   const { entrees, ailleurs } = preparerRaid(nn);
   const emp = aEmporter(entrees, nn);
   const plusieurs = participants().length > 1;

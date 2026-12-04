@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +176,63 @@ with tempfile.TemporaryDirectory() as tmp:
     except Exception as e:
         problemes.append(f"[jeu] les données de l'exemple ne se rangent pas : {e!r}")
 
+# 4 bis. Cartes du wiki français : un faux wiki (même API que MediaWiki) sur la machine
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+
+
+class FauxWiki(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urllib.parse.urlsplit(self.path)
+        q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path.startswith("/img/"):
+            corps, type_ = PNG, "image/png"
+        else:
+            pages = []
+            for t in q.get("titles", "").split("|"):
+                if q.get("prop") == "images":
+                    if t == "Usine":
+                        pages.append({"ns": 0, "title": "Usine", "images": [{"title": "Fichier:Usine carte.png"}, {"title": "Fichier:Icône usine.png"},
+                                                                          {"title": "Fichier:Petit plan.png"}, {"title": "Fichier:Vue 3D.jpg"}]})
+                    else:
+                        pages.append({"ns": 0, "title": t, "missing": True})
+                else:
+                    taille = (200, 200) if "Petit" in t else (2000, 1500)
+                    pages.append({"ns": 6, "title": t, "imageinfo": [{"width": taille[0], "height": taille[1], "mime": "image/jpeg" if t.endswith("jpg") else "image/png",
+                                                                       "url": f"http://127.0.0.1:{self.server.server_port}/img/{len(pages)}",
+                                                                       "descriptionurl": "https://exemple.pf/" + t}]})
+            corps, type_ = json.dumps({"query": {"pages": pages}}).encode(), "application/json"
+        self.send_response(200)
+        self.send_header("Content-Type", type_)
+        self.send_header("Content-Length", str(len(corps)))
+        self.end_headers()
+        self.wfile.write(corps)
+
+
+wiki = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FauxWiki)
+threading.Thread(target=wiki.serve_forever, daemon=True).start()
+WIKI_API = f"http://127.0.0.1:{wiki.server_port}/fr/api.php"
+with tempfile.TemporaryDirectory() as tmp:
+    try:
+        idx = jeu.wiki_cartes(tmp, [{"nn": "factory", "n": "Usine", "e": "Factory"}, {"nn": "night-factory", "n": "Usine de nuit"},
+                                    {"nn": "customs", "n": "Douanes", "e": "Customs"}], WIKI_API, journal=open(os.devnull, "w"))
+        u = idx.get("factory") or {}
+        noms = [i["titre"] for i in u.get("images", [])]
+        verifier(list(idx) == ["factory"] and noms == ["Usine carte", "Vue 3D"], f"[wiki] mauvaises images gardées : {idx}")
+        verifier(sorted(os.listdir(os.path.join(tmp, "wiki"))) == ["factory-1.png", "factory-2.jpg", "index.json"], "[wiki] fichiers mal rangés")
+        jeu.wiki_cartes(tmp, [{"nn": "factory", "n": "Usine"}], WIKI_API, journal=open(os.devnull, "w"))
+        verifier(not os.path.exists(os.path.join(tmp, "wiki.tmp")) and not os.path.exists(os.path.join(tmp, "wiki.ancien")), "[wiki] dossiers de passage restés")
+        try:
+            jeu.wiki_cartes(tmp, [{"nn": "customs", "n": "Douanes"}], WIKI_API, journal=open(os.devnull, "w"))
+            problemes.append("[wiki] rien trouvé, mais pas d'erreur")
+        except RuntimeError:
+            pass
+        verifier(os.path.exists(os.path.join(tmp, "wiki", "factory-1.png")), "[wiki] un échec efface l'ancienne version")
+    except Exception as e:
+        problemes.append(f"[wiki] les cartes du wiki ne se rangent pas : {e!r}")
+
 # 5. Sans portail et sans TARKOV_LOCAL, le serveur refuse de démarrer (personne ne doit entrer sans mot de passe)
 donnees = tempfile.mkdtemp(prefix="tarkov-check-")
 try:
@@ -189,7 +247,7 @@ PROG = {"version": 1, "niveau": 15, "faction": "USEC", "q": {"5936d90786f7742b14
 
 # 6. Essai local (TARKOV_LOCAL=1, comptes dans les en-têtes Remote-*) : progression, conflits, amis, données du jeu
 donnees = tempfile.mkdtemp(prefix="tarkov-check-")
-env_local = base_env("test", donnees, TARKOV_LOCAL="1")
+env_local = base_env("test", donnees, TARKOV_LOCAL="1", TARKOV_WIKI_API=WIKI_API)
 port = int(env_local["TARKOV_PORT"])
 proc, pret = lancer(env_local)
 try:
@@ -202,6 +260,15 @@ try:
             time.sleep(0.1)
         code, corps, _, _ = appel(port, "/api/jeu")
         verifier(code == 200 and len(json.loads(corps).get("quetes", [])) == 7, e + f"/api/jeu ne renvoie pas les quêtes ({code})")
+        for _ in range(50):                      # puis les cartes du wiki
+            idx = json.loads(appel(port, "/api/wiki")[1])
+            if idx:
+                break
+            time.sleep(0.1)
+        f = ((idx.get("factory") or {}).get("images") or [{}])[0].get("f", "")
+        code, corps, _, _ = appel(port, "/api/wiki/" + f)
+        verifier(f and code == 200 and corps == PNG, e + f"la carte du wiki de l'Usine ne s'affiche pas ({code})")
+        verifier(appel(port, "/api/wiki/..%2Fjeu.json")[0] == 404 and appel(port, "/api/wiki/index.json")[0] == 404, e + "/api/wiki/ sert d'autres fichiers que les images")
         code, corps, _, _ = appel(port, "/api/plan/Factory.svg")
         verifier(code == 200 and corps.startswith(b"<svg"), e + f"le plan de l'Usine ne s'affiche pas ({code})")
         code, _, _, _ = appel(port, "/api/plan/..%2Fjeu.json")

@@ -54,6 +54,9 @@ LOCAL = os.environ.get("TARKOV_LOCAL") == "1"
 LOCAL_EMAIL = "tuhiva@exemple.pf"   # le compte utilisé en essai local quand il n'y a pas d'en-têtes Remote-*
 SOURCE_DIR = os.environ.get("TARKOV_SOURCE_DIR") or None
 MAJ_HEURES = float(os.environ.get("TARKOV_MAJ_HEURES", "12"))
+# Cartes du wiki français : relues tous les WIKI_JOURS jours (0 = jamais). En essai (SOURCE_DIR), seulement avec TARKOV_WIKI_API.
+WIKI_API = os.environ.get("TARKOV_WIKI_API") or ("" if SOURCE_DIR else jeu.WIKI_API)
+WIKI_JOURS = float(os.environ.get("TARKOV_WIKI_JOURS", "7"))
 
 PORTAIL = (os.environ.get("TARKOV_PORTAIL") or "").strip().rstrip("/")
 PORTAIL_URL = (os.environ.get("TARKOV_PORTAIL_URL") or "https://compte.tuhiva.fr").strip().rstrip("/")
@@ -258,6 +261,27 @@ def jeu_plus_ancien_que_le_code():
         return False
 
 
+ETAT_WIKI = {"essai": 0.0}
+
+
+def maj_wiki():
+    """Télécharge les cartes du wiki français (jeu.wiki_cartes). En cas d'échec, l'ancienne version reste."""
+    ETAT_WIKI["essai"] = time.time()
+    try:
+        cartes = list((json.loads(fichier_jeu().read_text(encoding="utf-8")).get("cartes") or {}).values())
+        index = jeu.wiki_cartes(JEU_DIR, cartes, WIKI_API)
+        sys.stderr.write(f"[{ENV}] cartes du wiki à jour : {len(index)} cartes\n")
+    except Exception as e:
+        sys.stderr.write(f"[{ENV}] cartes du wiki impossibles : {e}\n")
+
+
+def age_wiki():
+    try:
+        return time.time() - (JEU_DIR / "wiki" / "index.json").stat().st_mtime
+    except OSError:
+        return None
+
+
 def boucle_jeu():
     while True:
         age = age_jeu()
@@ -265,6 +289,10 @@ def boucle_jeu():
             if not maj_jeu() and age is None:
                 time.sleep(600)       # rien du tout : on réessaie dans 10 minutes
                 continue
+        aw = age_wiki()
+        if WIKI_API and WIKI_JOURS > 0 and fichier_jeu().exists() and (aw is None or aw > WIKI_JOURS * 86400) \
+                and time.time() - ETAT_WIKI["essai"] > 6 * 3600:
+            maj_wiki()                # un échec : nouvel essai dans 6 heures
         time.sleep(1800)
 
 
@@ -750,6 +778,16 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self._json(404, {"erreur": "plan introuvable"})
             return self._envoyer(200, f.read_bytes(), "image/svg+xml", "public, max-age=86400",
                                  {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+        if chemin == "/api/wiki":
+            f = JEU_DIR / "wiki" / "index.json"
+            return self._envoyer(200, f.read_bytes() if f.is_file() else b"{}", "application/json; charset=utf-8")
+        m = re.fullmatch(r"/api/wiki/([a-z0-9-]{1,40}-[0-9]{1,2})\.(png|jpg|webp)", chemin)
+        if m:
+            f = JEU_DIR / "wiki" / f"{m.group(1)}.{m.group(2)}"
+            if not f.is_file():
+                return self._json(404, {"erreur": "image introuvable"})
+            type_ = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}[m.group(2)]
+            return self._envoyer(200, f.read_bytes(), type_, "public, max-age=86400")
         if chemin == "/api/sante":
             return self._json(200, {"ok": True, "env": ENV, "connexion": "appli" if PORTAIL else "local", "jeu": age_jeu() is not None})
         if chemin in ("/", "/index.html"):

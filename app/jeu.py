@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -365,6 +366,121 @@ def mettre_a_jour(dossier, source_dir=None, journal=sys.stderr):
 # ---------------------------------------------------------------------------
 # Traductions françaises des textes que tarkov.dev ne donne qu'en anglais (demande de Tuhiva, 04/12/2026).
 # Texte anglais exact → français. Ce qui n'est pas dans la liste passe par les règles de traduire().
+# ----- Cartes du wiki français (escapefromtarkov.fandom.com/fr), demande de Tuhiva le 04/12/2026 ----------------------
+# Le serveur télécharge les images des cartes et les garde dans donnees/jeu/wiki/ : elles s'ouvrent dans l'appli.
+# Contenu du wiki sous licence CC BY-SA : la page affiche la source de chaque image.
+WIKI_API = "https://escapefromtarkov.fandom.com/fr/api.php"
+WIKI_SAUTER = {"night-factory", "the-lab-dark", "ground-zero-21", "ground-zero-tutorial", "infected-lab", "infected-factory"}
+WIKI_MAX_IMAGES = 4
+WIKI_TOTAL_MAX = 200_000_000     # toutes les images ensemble, au plus
+WIKI_FORMATS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+_WIKI_MOTS = re.compile(r"(map|carte)", re.I)
+_WIKI_PAS = re.compile(r"(icon|ic[oô]ne|logo|banni|banner|loading|chargement)", re.I)
+
+
+def wiki_appel(params, api=WIKI_API):
+    params = dict(params, format="json", formatversion="2")
+    return json.loads(lire_url(api + "?" + urllib.parse.urlencode(params), maxi=5_000_000))
+
+
+def wiki_candidats(fichiers):
+    """Parmi les fichiers d'une page du wiki, ceux qui peuvent être une carte (image, pas une icône)."""
+    garde = []
+    for t in fichiers:
+        nom = t.split(":", 1)[-1]
+        if re.search(r"\.(png|jpe?g|webp)$", nom, re.I) and not _WIKI_PAS.search(nom):
+            garde.append(t)
+    return garde[:50]
+
+
+def wiki_choisir(infos):
+    """infos : {titre: imageinfo}. Les grandes images (une carte fait au moins 1000 px), celles dont le nom
+    dit « map » ou « carte » d'abord, puis les plus grandes. WIKI_MAX_IMAGES au plus."""
+    ok = []
+    for t, ii in infos.items():
+        l, h = ii.get("width") or 0, ii.get("height") or 0
+        if max(l, h) >= 1000 and min(l, h) >= 500 and ii.get("mime") in WIKI_FORMATS:
+            ok.append((0 if _WIKI_MOTS.search(t.split(":", 1)[-1]) else 1, -l * h, t))
+    return [t for _, _, t in sorted(ok)][:WIKI_MAX_IMAGES]
+
+
+def wiki_page(nom_fr, nom_en, api=WIKI_API):
+    """Titre de la page du wiki pour une carte, et ses images. (None, []) si rien trouvé."""
+    for titre in (nom_fr, nom_en):
+        if not titre:
+            continue
+        r = wiki_appel({"action": "query", "titles": titre, "redirects": "1", "prop": "images", "imlimit": "200"}, api)
+        for p in (r.get("query") or {}).get("pages") or []:
+            if not p.get("missing") and p.get("ns") == 0:
+                return p["title"], [i["title"] for i in p.get("images") or []]
+    return None, []
+
+
+def wiki_cartes(dossier, cartes, api=WIKI_API, journal=sys.stderr):
+    """Télécharge les cartes du wiki pour chaque carte du jeu. Écrit dossier/wiki/ (index.json + images).
+    On prépare tout à côté et on remplace d'un coup : en cas d'échec, l'ancienne version reste."""
+    dossier = Path(dossier)
+    neuf = dossier / "wiki.tmp"
+    if neuf.exists():
+        for f in neuf.iterdir():
+            f.unlink()
+    neuf.mkdir(parents=True, exist_ok=True)
+    index, vus, total = {}, set(), 0
+    for c in cartes:
+        nn = c.get("nn") or ""
+        if not re.fullmatch(r"[a-z0-9-]{1,40}", nn) or nn in WIKI_SAUTER or nn in vus:
+            continue
+        vus.add(nn)
+        try:
+            page, fichiers = wiki_page(c.get("n"), c.get("e"), api)
+            candidats = wiki_candidats(fichiers)
+            if not candidats:
+                continue
+            r = wiki_appel({"action": "query", "titles": "|".join(candidats), "prop": "imageinfo",
+                            "iiprop": "url|size|mime", "iiurlwidth": "2400"}, api)
+            infos = {p["title"]: (p.get("imageinfo") or [{}])[0] for p in (r.get("query") or {}).get("pages") or []}
+            choisis = wiki_choisir(infos)
+            images = []
+            for t in choisis:
+                ii = infos.get(t) or {}
+                ext = WIKI_FORMATS.get(ii.get("mime"))
+                url = ii.get("thumburl") or ii.get("url")
+                if not ext or not url or not (url.startswith("https://") or api.startswith("http://127.0.0.1:")):
+                    continue
+                data = lire_url(url, maxi=15_000_000, essais=2)
+                total += len(data)
+                if total > WIKI_TOTAL_MAX:
+                    raise RuntimeError("trop d'images, on s'arrête là")
+                f = f"{nn}-{len(images) + 1}.{ext}"
+                (neuf / f).write_bytes(data)
+                images.append({"f": f, "titre": t.split(":", 1)[-1].rsplit(".", 1)[0],
+                               "l": ii.get("thumbwidth") or ii.get("width") or 0,
+                               "h": ii.get("thumbheight") or ii.get("height") or 0,
+                               "source": ii.get("descriptionurl") or ""})
+                time.sleep(0.3)
+            if images:
+                index[nn] = {"page": page, "lien": api.rsplit("/", 1)[0] + "/wiki/" + urllib.parse.quote(page.replace(" ", "_")),
+                             "images": images}
+        except Exception as e:      # une carte en échec n'empêche pas les autres
+            journal.write(f"wiki : {c.get('n')} : {e}\n")
+    if not index:
+        raise RuntimeError("aucune carte trouvée sur le wiki")
+    (neuf / "index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
+    final, ancien = dossier / "wiki", dossier / "wiki.ancien"
+    if ancien.exists():
+        for f in ancien.iterdir():
+            f.unlink()
+        ancien.rmdir()
+    if final.exists():
+        os.replace(final, ancien)
+    os.replace(neuf, final)
+    if ancien.exists():
+        for f in ancien.iterdir():
+            f.unlink()
+        ancien.rmdir()
+    return index
+
+
 TRADUCTIONS = {
     "Launch a yellow signal flare at the train depot on Reserve": "Tirer une fusée éclairante jaune au dépôt ferroviaire sur Base militaire",
     "Eliminate any target at the train depot on Reserve": "Éliminer n'importe quelle cible au dépôt ferroviaire sur Base militaire",
