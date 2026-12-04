@@ -428,7 +428,8 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
     <div class="bloc" id="bloc-donnees">
       <h2>Données du jeu</h2>
       <p class="intro" id="d-etat" style="margin:0"></p>
-      <div class="actions" id="d-actions" hidden><button class="btn sec petit" type="button" id="b-maj-jeu">Relire tarkov.dev maintenant</button></div>
+      <div class="actions" id="d-actions" hidden><button class="btn sec petit" type="button" id="b-maj-jeu">Relire tarkov.dev maintenant</button><button class="btn sec petit" type="button" id="b-maj-wiki">Relire le wiki maintenant</button></div>
+      <p class="intro" id="d-wiki" style="margin:10px 0 0"></p>
       <p class="note-bas">Quêtes, objets et cartes du mode PvE, en français et en anglais : <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> (données de la communauté). Plans des cartes : tarkov.dev.</p>
     </div>
   </section>
@@ -649,7 +650,9 @@ function prendre(j) {
   state.env = j.env === 'prod' ? 'prod' : 'test';
   state.connexion = j.connexion === 'appli' ? 'appli' : 'local';
   state.moi = j.moi || {};
+  const wAvant = state.jeuEtat && state.jeuEtat.wiki && state.jeuEtat.wiki.maj;
   state.jeuEtat = j.jeu || null;
+  if (WIKI && state.jeuEtat && state.jeuEtat.wiki && state.jeuEtat.wiki.maj !== wAvant) chargerWiki();
   state.depart = j.depart || null;
   state.joueurs = (j.joueurs || []).map(x => ({ ...x, data: normaliser(x.data) }));
   const m = moi();
@@ -1220,6 +1223,14 @@ function afficherEquipe() {
   $('#d-etat').textContent = (date ? `Données relues le ${date}. Elles sont relues toutes seules deux fois par jour.` : 'Pas encore de données.') +
     (je.etat === 'erreur' ? ' Dernier essai raté : ' + je.message : je.etat === 'encours' ? ' Relecture en cours…' : '');
   $('#d-actions').hidden = !(state.moi && state.moi.admin);
+  const w = je.wiki || {};
+  const dw = w.maj ? new Date(w.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const nb = WIKI ? Object.keys(WIKI).length : 0;
+  $('#d-wiki').textContent = !w.actif ? '' :
+    (nb ? `Cartes du wiki : ${nb} cartes, relues le ${dw}.` : 'Cartes du wiki : pas encore là.') +
+    (w.etat === 'encours' ? ' Téléchargement en cours…' : w.etat === 'erreur' ? ' Dernier essai raté : ' + w.message : '') +
+    (w.manque && w.manque.length && state.moi && state.moi.admin ? ' Pas trouvées : ' + w.manque.join(' · ') : '');
+  $('#b-maj-wiki').hidden = !w.actif;
 }
 $('#p-niveau').addEventListener('click', e => {
   const c = e.target.closest('button'); if (!c) return;
@@ -1235,6 +1246,15 @@ $('#l-amis').addEventListener('click', e => {
   $('#da-corps').innerHTML = aA.length ? aA.map(q => `<div class="bloc" style="background:var(--bg);margin-top:10px"><b>${esc(q.n)}</b>${etatQ(progression(), q.id) === 'a' ? ' <span class="badge ok">toi aussi</span>' : ''}<div class="en" style="font-size:13.5px;color:var(--ink-3);font-style:italic">${esc(q.e)} · ${esc(marchand(q.m).n)}</div>
     <ul class="etapes">${q.o.map(o => htmlEtape(q, o, a.data, true)).join('')}</ul></div>`).join('') : '<p class="vide">Aucune quête en cours.</p>';
   $('#dlg-ami').showModal();
+});
+$('#b-maj-wiki').addEventListener('click', async () => {
+  try {
+    const r = await fetch('api/admin/wiki', { method: 'POST', credentials: 'same-origin', headers: ENTETES, body: '{}' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erreur || 'erreur');
+    state.jeuEtat = j; afficherEquipe();
+    toast('Téléchargement du wiki lancé : reviens ici dans quelques minutes.');
+  } catch (x) { toast(x.message, true); }
 });
 $('#b-maj-jeu').addEventListener('click', async () => {
   try {

@@ -193,7 +193,9 @@ class FauxWiki(http.server.BaseHTTPRequestHandler):
             pages = []
             for t in q.get("titles", "").split("|"):
                 if q.get("prop") == "images":
-                    if t == "Usine":
+                    if t == "Customs" and u.path == "/api.php":    # le wiki anglais
+                        pages.append({"ns": 0, "title": "Customs", "images": [{"title": "File:Customs map.png"}]})
+                    elif t == "Usine" and u.path != "/api.php":
                         pages.append({"ns": 0, "title": "Usine", "images": [{"title": "Fichier:Usine carte.png"}, {"title": "Fichier:Icône usine.png"},
                                                                           {"title": "Fichier:Petit plan.png"}, {"title": "Fichier:Vue 3D.jpg"}]})
                     else:
@@ -214,6 +216,7 @@ class FauxWiki(http.server.BaseHTTPRequestHandler):
 wiki = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FauxWiki)
 threading.Thread(target=wiki.serve_forever, daemon=True).start()
 WIKI_API = f"http://127.0.0.1:{wiki.server_port}/fr/api.php"
+WIKI_API_EN = f"http://127.0.0.1:{wiki.server_port}/api.php"
 with tempfile.TemporaryDirectory() as tmp:
     try:
         idx = jeu.wiki_cartes(tmp, [{"nn": "factory", "n": "Usine", "e": "Factory"}, {"nn": "night-factory", "n": "Usine de nuit"},
@@ -224,12 +227,16 @@ with tempfile.TemporaryDirectory() as tmp:
         verifier(sorted(os.listdir(os.path.join(tmp, "wiki"))) == ["factory-1.png", "factory-2.jpg", "index.json"], "[wiki] fichiers mal rangés")
         jeu.wiki_cartes(tmp, [{"nn": "factory", "n": "Usine"}], WIKI_API, journal=open(os.devnull, "w"))
         verifier(not os.path.exists(os.path.join(tmp, "wiki.tmp")) and not os.path.exists(os.path.join(tmp, "wiki.ancien")), "[wiki] dossiers de passage restés")
+        notes = []
         try:
-            jeu.wiki_cartes(tmp, [{"nn": "customs", "n": "Douanes"}], WIKI_API, journal=open(os.devnull, "w"))
+            jeu.wiki_cartes(tmp, [{"nn": "customs", "n": "Douanes"}], WIKI_API, journal=open(os.devnull, "w"), notes=notes)
             problemes.append("[wiki] rien trouvé, mais pas d'erreur")
         except RuntimeError:
             pass
+        verifier(notes and "Douanes" in notes[0] and "introuvable" in notes[0], f"[wiki] la raison d'un échec n'est pas notée : {notes}")
         verifier(os.path.exists(os.path.join(tmp, "wiki", "factory-1.png")), "[wiki] un échec efface l'ancienne version")
+        idx = jeu.wiki_cartes(tmp, [{"nn": "customs", "n": "Douanes", "e": "Customs"}], WIKI_API, journal=open(os.devnull, "w"), api_en=WIKI_API_EN)
+        verifier(idx.get("customs", {}).get("langue") == "en", f"[wiki] pas de repli sur le wiki anglais : {idx}")
     except Exception as e:
         problemes.append(f"[wiki] les cartes du wiki ne se rangent pas : {e!r}")
 
@@ -247,7 +254,7 @@ PROG = {"version": 1, "niveau": 15, "faction": "USEC", "q": {"5936d90786f7742b14
 
 # 6. Essai local (TARKOV_LOCAL=1, comptes dans les en-têtes Remote-*) : progression, conflits, amis, données du jeu
 donnees = tempfile.mkdtemp(prefix="tarkov-check-")
-env_local = base_env("test", donnees, TARKOV_LOCAL="1", TARKOV_WIKI_API=WIKI_API)
+env_local = base_env("test", donnees, TARKOV_LOCAL="1", TARKOV_WIKI_API=WIKI_API, TARKOV_WIKI_API_EN=WIKI_API_EN)
 port = int(env_local["TARKOV_PORT"])
 proc, pret = lancer(env_local)
 try:
@@ -268,6 +275,11 @@ try:
         f = ((idx.get("factory") or {}).get("images") or [{}])[0].get("f", "")
         code, corps, _, _ = appel(port, "/api/wiki/" + f)
         verifier(f and code == 200 and corps == PNG, e + f"la carte du wiki de l'Usine ne s'affiche pas ({code})")
+        verifier(set(idx) == {"factory", "customs"}, e + f"cartes du wiki attendues : Usine (wiki français) et Douanes (wiki anglais), reçu {list(idx)}")
+        _, corps = donnees_de(port, TUHIVA)
+        verifier(corps.get("jeu", {}).get("wiki", {}).get("etat") == "ok", e + f"l'état du wiki n'est pas donné : {corps.get('jeu')}")
+        verifier(appel(port, "/api/admin/wiki", "POST", {}, entetes=NAEA)[0] == 403, e + "un ami peut relancer le wiki")
+        verifier(appel(port, "/api/admin/wiki", "POST", {}, entetes=TUHIVA)[0] == 200, e + "Tuhiva ne peut pas relancer le wiki")
         verifier(appel(port, "/api/wiki/..%2Fjeu.json")[0] == 404 and appel(port, "/api/wiki/index.json")[0] == 404, e + "/api/wiki/ sert d'autres fichiers que les images")
         code, corps, _, _ = appel(port, "/api/plan/Factory.svg")
         verifier(code == 200 and corps.startswith(b"<svg"), e + f"le plan de l'Usine ne s'affiche pas ({code})")

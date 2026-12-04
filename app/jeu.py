@@ -370,6 +370,7 @@ def mettre_a_jour(dossier, source_dir=None, journal=sys.stderr):
 # Le serveur télécharge les images des cartes et les garde dans donnees/jeu/wiki/ : elles s'ouvrent dans l'appli.
 # Contenu du wiki sous licence CC BY-SA : la page affiche la source de chaque image.
 WIKI_API = "https://escapefromtarkov.fandom.com/fr/api.php"
+WIKI_API_EN = "https://escapefromtarkov.fandom.com/api.php"
 WIKI_SAUTER = {"night-factory", "the-lab-dark", "ground-zero-21", "ground-zero-tutorial", "infected-lab", "infected-factory"}
 WIKI_MAX_IMAGES = 4
 WIKI_TOTAL_MAX = 200_000_000     # toutes les images ensemble, au plus
@@ -416,55 +417,83 @@ def wiki_page(nom_fr, nom_en, api=WIKI_API):
     return None, []
 
 
-def wiki_cartes(dossier, cartes, api=WIKI_API, journal=sys.stderr):
+def _wiki_une_carte(nn, noms, api, neuf, budget):
+    """Cherche la carte sur un wiki (api) : (page, lien, images) ou (None, raison, [])."""
+    page, fichiers = wiki_page(noms[0], noms[1] if len(noms) > 1 else None, api)
+    if not page:
+        return None, "page introuvable", []
+    candidats = wiki_candidats(fichiers)
+    if not candidats:
+        return None, f"« {page} » : aucune image", []
+    r = wiki_appel({"action": "query", "titles": "|".join(candidats), "prop": "imageinfo",
+                    "iiprop": "url|size|mime", "iiurlwidth": "2400"}, api)
+    infos = {p["title"]: (p.get("imageinfo") or [{}])[0] for p in (r.get("query") or {}).get("pages") or []}
+    choisis = wiki_choisir(infos)
+    if not choisis:
+        return None, f"« {page} » : {len(candidats)} images, aucune assez grande", []
+    images = []
+    for t in choisis:
+        ii = infos.get(t) or {}
+        ext = WIKI_FORMATS.get(ii.get("mime"))
+        url = ii.get("thumburl") or ii.get("url")
+        if not ext or not url or not (url.startswith("https://") or api.startswith("http://127.0.0.1:")):
+            continue
+        try:
+            data = lire_url(url, maxi=15_000_000, essais=2)
+        except Exception:
+            continue
+        budget[0] += len(data)
+        if budget[0] > WIKI_TOTAL_MAX:
+            raise RuntimeError("trop d'images, on s'arrête là")
+        f = f"{nn}-{len(images) + 1}.{ext}"
+        (neuf / f).write_bytes(data)
+        images.append({"f": f, "titre": t.split(":", 1)[-1].rsplit(".", 1)[0],
+                       "l": ii.get("thumbwidth") or ii.get("width") or 0,
+                       "h": ii.get("thumbheight") or ii.get("height") or 0,
+                       "source": ii.get("descriptionurl") or ""})
+        time.sleep(0.3)
+    if not images:
+        return None, f"« {page} » : images illisibles", []
+    return page, api.rsplit("/", 1)[0] + "/wiki/" + urllib.parse.quote(page.replace(" ", "_")), images
+
+
+def wiki_cartes(dossier, cartes, api=WIKI_API, journal=sys.stderr, api_en=None, notes=None):
     """Télécharge les cartes du wiki pour chaque carte du jeu. Écrit dossier/wiki/ (index.json + images).
-    On prépare tout à côté et on remplace d'un coup : en cas d'échec, l'ancienne version reste."""
+    D'abord le wiki français ; s'il n'a rien pour une carte, le wiki anglais (api_en), avec le nom anglais.
+    On prépare tout à côté et on remplace d'un coup : en cas d'échec, l'ancienne version reste.
+    notes (liste) reçoit ce qui n'a pas marché, carte par carte."""
     dossier = Path(dossier)
+    notes = notes if notes is not None else []
     neuf = dossier / "wiki.tmp"
     if neuf.exists():
         for f in neuf.iterdir():
             f.unlink()
     neuf.mkdir(parents=True, exist_ok=True)
-    index, vus, total = {}, set(), 0
+    index, vus, budget = {}, set(), [0]
     for c in cartes:
         nn = c.get("nn") or ""
         if not re.fullmatch(r"[a-z0-9-]{1,40}", nn) or nn in WIKI_SAUTER or nn in vus:
             continue
         vus.add(nn)
-        try:
-            page, fichiers = wiki_page(c.get("n"), c.get("e"), api)
-            candidats = wiki_candidats(fichiers)
-            if not candidats:
-                continue
-            r = wiki_appel({"action": "query", "titles": "|".join(candidats), "prop": "imageinfo",
-                            "iiprop": "url|size|mime", "iiurlwidth": "2400"}, api)
-            infos = {p["title"]: (p.get("imageinfo") or [{}])[0] for p in (r.get("query") or {}).get("pages") or []}
-            choisis = wiki_choisir(infos)
-            images = []
-            for t in choisis:
-                ii = infos.get(t) or {}
-                ext = WIKI_FORMATS.get(ii.get("mime"))
-                url = ii.get("thumburl") or ii.get("url")
-                if not ext or not url or not (url.startswith("https://") or api.startswith("http://127.0.0.1:")):
-                    continue
-                data = lire_url(url, maxi=15_000_000, essais=2)
-                total += len(data)
-                if total > WIKI_TOTAL_MAX:
-                    raise RuntimeError("trop d'images, on s'arrête là")
-                f = f"{nn}-{len(images) + 1}.{ext}"
-                (neuf / f).write_bytes(data)
-                images.append({"f": f, "titre": t.split(":", 1)[-1].rsplit(".", 1)[0],
-                               "l": ii.get("thumbwidth") or ii.get("width") or 0,
-                               "h": ii.get("thumbheight") or ii.get("height") or 0,
-                               "source": ii.get("descriptionurl") or ""})
-                time.sleep(0.3)
-            if images:
-                index[nn] = {"page": page, "lien": api.rsplit("/", 1)[0] + "/wiki/" + urllib.parse.quote(page.replace(" ", "_")),
-                             "images": images}
-        except Exception as e:      # une carte en échec n'empêche pas les autres
-            journal.write(f"wiki : {c.get('n')} : {e}\n")
+        essais = [(api, [c.get("n"), c.get("e")], "fr")] + ([(api_en, [c.get("e")], "en")] if api_en and c.get("e") else [])
+        raisons = []
+        for a, noms, langue in essais:
+            try:
+                page, lien, images = _wiki_une_carte(nn, noms, a, neuf, budget)
+            except Exception as e:      # une carte en échec n'empêche pas les autres
+                m = str(e)
+                if m.startswith("http") and " : " in m:
+                    m = m.split(" : ", 1)[1]       # sans l'adresse, trop longue
+                page, lien, images = None, f"erreur : {m[:160]}", []
+            if page:
+                index[nn] = {"page": page, "lien": lien, "images": images, "langue": langue}
+                break
+            raisons.append(f"wiki {langue} : {lien}")
+        if nn not in index:
+            notes.append(f"{c.get('n')} : " + " ; ".join(raisons))
+            journal.write(f"wiki : {notes[-1]}\n")
     if not index:
-        raise RuntimeError("aucune carte trouvée sur le wiki")
+        raise RuntimeError("aucune carte trouvée. " + " | ".join(notes[:3]))
     (neuf / "index.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     final, ancien = dossier / "wiki", dossier / "wiki.ancien"
     if ancien.exists():

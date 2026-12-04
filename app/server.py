@@ -261,18 +261,27 @@ def jeu_plus_ancien_que_le_code():
         return False
 
 
-ETAT_WIKI = {"essai": 0.0}
+ETAT_WIKI = {"essai": 0.0, "etat": "attente", "message": "", "manque": []}
+VERROU_WIKI = threading.Lock()
 
 
 def maj_wiki():
-    """Télécharge les cartes du wiki français (jeu.wiki_cartes). En cas d'échec, l'ancienne version reste."""
-    ETAT_WIKI["essai"] = time.time()
+    """Télécharge les cartes du wiki (jeu.wiki_cartes). En cas d'échec, l'ancienne version reste."""
+    if not VERROU_WIKI.acquire(blocking=False):
+        return
+    ETAT_WIKI.update(essai=time.time(), etat="encours", message="")
     try:
         cartes = list((json.loads(fichier_jeu().read_text(encoding="utf-8")).get("cartes") or {}).values())
-        index = jeu.wiki_cartes(JEU_DIR, cartes, WIKI_API)
+        notes = []
+        api_en = os.environ.get("TARKOV_WIKI_API_EN") or (jeu.WIKI_API_EN if WIKI_API == jeu.WIKI_API else None)
+        index = jeu.wiki_cartes(JEU_DIR, cartes, WIKI_API, api_en=api_en, notes=notes)
+        ETAT_WIKI.update(etat="ok", message=f"{len(index)} cartes", manque=notes[:20])
         sys.stderr.write(f"[{ENV}] cartes du wiki à jour : {len(index)} cartes\n")
     except Exception as e:
+        ETAT_WIKI.update(etat="erreur", message=str(e)[:400])
         sys.stderr.write(f"[{ENV}] cartes du wiki impossibles : {e}\n")
+    finally:
+        VERROU_WIKI.release()
 
 
 def age_wiki():
@@ -728,7 +737,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
         maj = None
         if age is not None:
             maj = datetime.datetime.fromtimestamp(fichier_jeu().stat().st_mtime, datetime.timezone.utc).isoformat(timespec="seconds")
-        return {"maj": maj, "etat": ETAT_JEU["etat"], "message": ETAT_JEU["message"]}
+        aw = age_wiki()
+        wiki = {"maj": datetime.datetime.fromtimestamp(time.time() - aw, datetime.timezone.utc).isoformat(timespec="seconds") if aw is not None else None,
+                "etat": ETAT_WIKI["etat"], "message": ETAT_WIKI["message"], "manque": ETAT_WIKI["manque"], "actif": bool(WIKI_API)}
+        return {"maj": maj, "etat": ETAT_JEU["etat"], "message": ETAT_JEU["message"], "wiki": wiki}
 
     def _get(self):
         chemin = self._chemin()
@@ -839,6 +851,16 @@ class Gestionnaire(BaseHTTPRequestHandler):
         return self._json(200, {"rev": rev + 1, "data": data})
 
     def _post(self):
+        if self._chemin() == "/api/admin/wiki":
+            moi = self._compte()
+            if not moi.get("admin"):
+                return self._json(403, {"erreur": "réservé aux administrateurs"})
+            if not WIKI_API or not fichier_jeu().exists():
+                return self._json(409, {"erreur": "pas de wiki dans cette version"})
+            if ETAT_WIKI["etat"] != "encours":
+                threading.Thread(target=maj_wiki, daemon=True).start()
+                time.sleep(0.2)
+            return self._json(200, self._etat_jeu())
         if self._chemin() == "/api/admin/jeu":
             moi = self._compte()
             if not moi.get("admin"):
