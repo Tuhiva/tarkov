@@ -97,6 +97,14 @@ section.vue{padding-top:6px}
 .seg input:checked + span{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(18,48,59,.14)}
 .seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:1px}
 .seg span small{font-weight:500;color:var(--ink-3)}
+.etape-num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--mer);color:#fff;font:700 16px/30px var(--cond);text-align:center}
+.etape-zone{display:flex;gap:12px;align-items:flex-start}
+.etape-zone + .etape-zone{margin-top:14px;padding-top:14px;border-top:1px solid #E3ECEF}
+.etape-zone .etapes{margin-top:4px}
+.badge.ens{background:#DDF5F1;color:#0B6E66}
+.choix-q{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.choix-q li{display:flex;gap:10px;align-items:flex-start}
+.choix-q .pq{font-size:13.5px;color:var(--ink-3)}
 .puces{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}
 .puces::-webkit-scrollbar{display:none}
 .puce-f{flex:none;appearance:none;border:0;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600;cursor:pointer;
@@ -335,6 +343,10 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
     <div class="entete-vue"><h2>Préparer un raid</h2></div>
     <div class="puces" id="r-cartes" role="group" aria-label="Carte"></div>
     <div class="puces" id="r-joueurs" role="group" aria-label="Qui part en raid"></div>
+    <div class="seg" id="r-mode" role="radiogroup" aria-label="Que montrer" style="margin:4px 0 12px">
+      <label><input type="radio" name="r-mode" value="plan" checked><span>Plan conseillé</span></label>
+      <label><input type="radio" name="r-mode" value="tout"><span>Toutes les quêtes de la carte</span></label>
+    </div>
     <div class="deux-col">
       <div class="col-g">
         <div class="bloc" id="r-bloc-plan" style="padding:10px">
@@ -490,7 +502,7 @@ const state = {
   rev: 0, attente: [], envoi: null, horsligne: false,
   vue: 'quetes', filtreQ: 'a', rechercheQ: '', rechercheO: '',
   sources: { a: true, v: true, p: true, fir: true },
-  carte: null, avec: new Set(),
+  carte: null, avec: new Set(), modeRaid: 'plan',
 };
 let J = null;            // données du jeu
 const Q = new Map();     // id → quête
@@ -1177,6 +1189,108 @@ function aEmporter(entrees, nn) {
   }
   return { items: [...items.values()], cles: [...cles.values()], notes };
 }
+/* ---------- Plan conseillé : 3 ou 4 quêtes pour un même raid, dans l'ordre ---------- */
+const PROCHE = 60;          // mètres : deux objectifs plus proches que ça se font ensemble
+const AVEC_POSITION = new Set(['visit', 'mark', 'plantItem', 'plantQuestItem', 'findQuestItem', 'useItem']);
+function pointsIci(ob, ids) { return (ob.p || []).filter(pt => ids.includes(pt[0])).map(pt => [pt[1], pt[2]]); }
+function distance(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+function resteAilleurs(j, q, nn) {
+  // Étapes de raid de cette quête encore à faire sur une autre carte : la quête ne sera pas finie dans ce raid.
+  return q.o.some(o => TYPES_RAID.has(o.t) && !o.op && !fait(j.data, q, o) && !surCarte(q, o, nn) && !partout(q, o));
+}
+function planRaid(nn) {
+  const ids = idsDuGroupe(nn);
+  const { entrees } = preparerRaid(nn);
+  const cands = entrees.map(e => {
+    const o = e.o.filter(ob => !ob.op || e.o.length === 1);
+    const pts = o.flatMap(ob => pointsIci(ob, ids));
+    const finie = !resteAilleurs(e.j, e.q, nn);
+    const suites = (SUITES.get(e.q.id) || []).length;
+    const lourd = o.some(ob => ob.t === 'shoot' && cible(ob) - (((e.j.data.q[e.q.id] || {}).o || {})[ob.id] || 0) > 8);
+    let score = 2 + o.length + (finie ? 3 : 0) + Math.min(2, suites) + (pts.length ? 1 : 0) - (lourd ? 2 : 0);
+    const pourquoi = [];
+    if (finie) pourquoi.push('finie dans ce raid');
+    if (suites) pourquoi.push(`débloque ${pluriel(suites, 'quête')}`);
+    return { ...e, o, pts, score, pourquoi, finie };
+  }).filter(c => c.o.length);
+  // Choix : la meilleure, puis celles dont les objectifs sont près de ce qui est déjà choisi.
+  const choisies = [];
+  while (choisies.length < 4 && cands.length) {
+    const deja = choisies.flatMap(c => c.pts);
+    let meilleur = null, mScore = -Infinity;
+    for (const c of cands) {
+      let sc = c.score;
+      if (deja.length && c.pts.length) {
+        const d = Math.min(...c.pts.map(p => Math.min(...deja.map(x => distance(p, x)))));
+        if (d < PROCHE) sc += 3; else if (d < 3 * PROCHE) sc += 1.5;
+      } else if (!c.pts.length) sc += 0.5;     // se fait n'importe où sur la carte : ne rallonge pas le trajet
+      if (sc > mScore) { mScore = sc; meilleur = c; }
+    }
+    if (choisies.length >= 3 && mScore < 6) break;
+    choisies.push(meilleur);
+    cands.splice(cands.indexOf(meilleur), 1);
+  }
+  // Étapes avec un endroit précis : trajet le plus court (on essaie chaque départ, puis le plus proche à chaque fois).
+  const avecPt = [], sansPt = [], finales = [];
+  for (const c of choisies) for (const ob of c.o) {
+    const pts = AVEC_POSITION.has(ob.t) ? pointsIci(ob, ids) : [];
+    const e = { c, ob, pts };
+    if (pts.length) avecPt.push(e); else if (ob.t === 'extract') finales.push(e); else sansPt.push(e);
+  }
+  const c = J.cartes[carteDuGroupe(nn)] || {};
+  const sorties = (c.ex || []).filter(x => x[1] !== 'scav' && !/co-?op/i.test(x[0])).map(x => ({ nom: x[0], f: x[1], p: [x[2], x[3]] }));
+  const sortiePres = pt => sorties.reduce((m, x) => !m || distance(pt, x.p) < distance(pt, m.p) ? x : m, null);
+  let route = [], total = Infinity;
+  for (let depart = 0; depart < avecPt.length; depart++) {
+    const reste = avecPt.slice(); const r = [];
+    let ici = null, long = 0;
+    let e = reste.splice(depart, 1)[0];
+    while (e) {
+      const pt = ici ? e.pts.reduce((m, p) => distance(p, ici) < distance(m, ici) ? p : m) : e.pts[0];
+      if (ici) long += distance(ici, pt);
+      r.push({ ...e, pt }); ici = pt;
+      let k = -1, dmin = Infinity;
+      reste.forEach((x, i) => { const d = Math.min(...x.pts.map(p => distance(p, ici))); if (d < dmin) { dmin = d; k = i; } });
+      e = k >= 0 ? reste.splice(k, 1)[0] : null;
+    }
+    const s = ici && sortiePres(ici);
+    if (s) long += distance(ici, s.p);
+    if (long < total) { total = long; route = r; }
+  }
+  // Étapes proches regroupées : à faire en même temps.
+  const zones = [];
+  for (const e of route) {
+    const z = zones[zones.length - 1];
+    if (z && distance(z.pt, e.pt) < PROCHE) z.e.push(e); else zones.push({ pt: e.pt, e: [e] });
+  }
+  const fin = route.length ? sortiePres(route[route.length - 1].pt) : null;
+  return { choisies, zones, sansPt, finales, sortie: fin, total: route.length ? Math.round(total) : 0, restantes: cands.length };
+}
+function afficherPlanRaid(nn, plusieurs) {
+  const pr = planRaid(nn);
+  const html = [];
+  if (!pr.choisies.length) return { html: '', pr };
+  const ent = pr.choisies.map(c => ({ j: c.j, q: c.q, o: c.o }));
+  const emp = aEmporter(ent, nn);
+  html.push(`<div class="bloc"><h2>Plan conseillé</h2><p class="intro" style="margin:0">${pluriel(pr.choisies.length, 'quête')} pour ce raid${pr.restantes ? ` (sur ${pr.choisies.length + pr.restantes} possibles ici)` : ''}, choisies pour avancer le plus avec le moins de trajet.</p>
+    <ul class="choix-q">${pr.choisies.map(c => `<li><span class="num-pt" style="--c:${couleurJoueur(c.j)}">✓</span><div><button class="lien" type="button" data-quete="${c.q.id}" style="font-size:16px;text-decoration:none;color:var(--ink);padding:0;text-align:left">${esc(c.q.n)}</button>
+      <div class="pq"><i>${esc(c.q.e)}</i> · ${esc(marchand(c.q.m).n)}${plusieurs ? ' · ' + esc(c.j.nom) : ''}${c.pourquoi.length ? ' · ' + esc(c.pourquoi.join(', ')) : ''}</div></div></li>`).join('')}</ul></div>`);
+  if (emp.items.length || emp.cles.length || emp.notes.length) {
+    html.push(`<div class="bloc"><h2>À emporter</h2><ul class="etapes">${emp.items.map(x => `<li>${imgObjet(x.ids[0], 'ico p')}<div class="corps"><div class="d"><b>${x.n} ×</b> ${esc(x.ids.length > 1 ? 'un de : ' + x.ids.slice(0, 4).map(nomObjetCourt).join(', ') : nomObjetCourt(x.ids[0]))}${x.fir ? ' <span class="badge fir">trouvé en raid</span>' : ''}</div><div class="de">${esc([...x.pour].join(', '))}</div></div></li>`).join('')}
+      ${emp.cles.map(x => `<li>${imgObjet(x.ids[0], 'ico p')}<div class="corps"><div class="d"><span class="badge att">clé</span> ${esc(x.ids.map(nomObjetCourt).join(' ou '))}</div><div class="de">${esc(x.pour)}</div></div></li>`).join('')}
+      ${emp.notes.map(t => `<li><div class="corps"><div class="d">${esc(t)}</div></div></li>`).join('')}</ul></div>`);
+  }
+  const ligne = e => htmlEtapeRaid(e.c.j, e.c.q, e.ob).replace('<div class="corps">', `<div class="corps"><div class="de" style="font-style:normal;font-weight:600;color:var(--accent)">${esc(e.c.q.n)}${plusieurs ? ' · ' + esc(e.c.j.nom) : ''}</div>`);
+  if (pr.sansPt.length) html.push(`<div class="bloc"><h2>Pendant tout le raid</h2><ul class="etapes">${pr.sansPt.map(ligne).join('')}</ul></div>`);
+  if (pr.zones.length) {
+    html.push(`<div class="bloc"><h2>Dans l'ordre</h2><p class="intro" style="margin:0 0 12px">Suis les numéros sur le plan${pr.total ? ` (environ ${pr.total > 1000 ? (pr.total / 1000).toFixed(1).replace('.', ',') + ' km' : pr.total + ' m'} à vol d'oiseau)` : ''}.</p>
+      ${pr.zones.map((z, i) => { const qs = new Set(z.e.map(e => e.c.q.id)); return `<div class="etape-zone"><span class="etape-num">${i + 1}</span><div style="flex:1;min-width:0">${qs.size > 1 ? '<span class="badge ens">à faire en même temps</span>' : ''}<ul class="etapes">${z.e.map(ligne).join('')}</ul></div></div>`; }).join('')}
+      ${pr.sortie || pr.finales.length ? `<div class="etape-zone"><span class="etape-num" style="background:#2FBF71">⇥</span><div style="flex:1;min-width:0"><div class="d" style="padding-top:4px">Sortie la plus proche : <b>${esc(pr.sortie ? pr.sortie.nom : '')}</b>${pr.sortie && pr.sortie.f === 'shared' ? ' (partagée avec les scavs)' : ''}</div>${pr.finales.length ? `<ul class="etapes">${pr.finales.map(ligne).join('')}</ul>` : ''}</div></div>` : ''}</div>`);
+  } else if (pr.finales.length) {
+    html.push(`<div class="bloc"><h2>Pour finir</h2><ul class="etapes">${pr.finales.map(ligne).join('')}</ul></div>`);
+  }
+  return { html: html.join(''), pr };
+}
 function afficherRaid() {
   const p = progression();
   const groupes = groupesCartes();
@@ -1197,6 +1311,13 @@ function afficherRaid() {
   const plusieurs = participants().length > 1;
   const html = [];
   const cid = carteDuGroupe(nn), c = J.cartes[cid];
+  for (const r of $$('#r-mode input')) r.checked = r.value === state.modeRaid;
+  if (state.modeRaid === 'plan' && entrees.length) {
+    const { html: h, pr } = afficherPlanRaid(nn, plusieurs);
+    $('#r-liste').innerHTML = h;
+    dessinerPlan(cid, entrees, pr);
+    return;
+  }
   html.push(`<div class="bloc"><h2>${esc(c.n)}${c.e !== c.n ? ` <span style="font:italic 400 15px var(--txt);color:var(--ink-3)">${esc(c.e)}</span>` : ''}</h2>
     <p class="intro" style="margin:0">${entrees.length ? `${pluriel(entrees.length, 'quête')} à avancer sur cette carte${plusieurs ? ' pour vous ' + participants().length : ''}.` : 'Aucune quête en cours à avancer ici.'}</p></div>`);
   if (emp.items.length || emp.cles.length || emp.notes.length) {
@@ -1235,6 +1356,7 @@ function htmlEtapeRaid(j, q, o) {
     ${o.p && o.p.length ? '' : '<div class="de">(pas de point précis sur le plan)</div>'}
     ${objets.length || qi ? `<div class="objets-mini">${qi ? `<span class="objet-mini">${qi.ic ? `<img src="${esc(qi.ic)}" alt="">` : ''}<span>${esc(qi.n)}</span></span>` : ''}${objets.map(id => `<span class="objet-mini">${imgObjet(id, '')}<span>${esc(nomObjetCourt(id))}</span></span>`).join('')}</div>` : ''}</div></li>`;
 }
+$('#r-mode').addEventListener('change', e => { state.modeRaid = e.target.value === 'tout' ? 'tout' : 'plan'; afficherRaid(); });
 $('#r-cartes').addEventListener('click', e => { const b = e.target.closest('[data-carte]'); if (!b) return; state.carte = b.dataset.carte; vuePlan.cle = ''; afficherRaid(); });
 $('#r-joueurs').addEventListener('click', e => { const b = e.target.closest('[data-avec]'); if (!b) return; const id = b.dataset.avec; state.avec.has(id) ? state.avec.delete(id) : state.avec.add(id); afficherRaid(); });
 $('#r-liste').addEventListener('change', e => {
@@ -1256,7 +1378,7 @@ function projeter(plan, x, z) {
   const rx = x * cos - z * sin, ry = x * sin + z * cos;
   return [plan.t[0] * rx + plan.t[1], -plan.t[2] * ry + plan.t[3]];
 }
-function dessinerPlan(cid, entrees) {
+function dessinerPlan(cid, entrees, pr) {
   const cadre = $('#plan'), c = J.cartes[cid], plan = c && c.plan;
   $('#plan-info').innerHTML = '';
   if (!plan || !plan.vb || !plan.b) {
@@ -1272,22 +1394,30 @@ function dessinerPlan(cid, entrees) {
   const x0 = Math.min(x1, x2), y0 = Math.min(y1, y2), W = Math.abs(x2 - x1), H = Math.abs(y2 - y1);
   const ids = idsDuGroupe(groupeCarte(cid));
   const points = [];
-  for (const { j, q, o, num } of entrees) for (const ob of o) for (const pt of ob.p || []) {
+  if (pr) {
+    pr.zones.forEach((z, i) => { const [px, py] = projeter(plan, z.pt[0], z.pt[1]); points.push({ px, py, num: i + 1, j: z.e[0].c.j, q: z.e[0].c.q, ob: z.e[0].ob, zone: z }); });
+  } else for (const { j, q, o, num } of entrees) for (const ob of o) for (const pt of ob.p || []) {
     if (!ids.includes(pt[0])) continue;
     const [px, py] = projeter(plan, pt[1], pt[2]);
     if (points.some(x => x.num === num && Math.hypot(x.px - px, x.py - py) < 0.5)) continue;
     points.push({ px, py, num, j, q, ob });
   }
   const sorties = (c.ex || []).filter(x => x[1] !== 'scav').map(x => ({ nom: x[0], f: x[1], p: projeter(plan, x[2], x[3]) }));
-  const marque = (pt, i) => `<g class="mk" data-i="${i}" transform="translate(${pt.px} ${pt.py})"><circle r="11" fill="${couleurJoueur(pt.j)}" stroke="#fff" stroke-width="2.5"/><text text-anchor="middle" dy="4">${pt.num}</text></g>`;
+  let trajet = '';
+  if (pr && points.length) {
+    const fin = pr.sortie ? projeter(plan, pr.sortie.p[0], pr.sortie.p[1]) : null;
+    const pts = points.map(x => `${x.px},${x.py}`).concat(fin ? [`${fin[0]},${fin[1]}`] : []);
+    if (pts.length > 1) trajet = `<polyline class="trajet" points="${pts.join(' ')}" fill="none" stroke="#FFD166" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  }
+  const marque = (pt, i) => `<g class="mk" data-i="${i}" transform="translate(${pt.px} ${pt.py})"><circle r="11" fill="${pt.zone ? '#0a4d68' : couleurJoueur(pt.j)}" stroke="#fff" stroke-width="2.5"/><text text-anchor="middle" dy="4">${pt.num}</text></g>`;
   const sortie = (s, i) => `<g class="mk sortie" data-s="${i}" transform="translate(${s.p[0]} ${s.p[1]})"><rect x="-7" y="-7" width="14" height="14" rx="3" fill="${s.f === 'shared' ? '#E0A526' : '#2FBF71'}" stroke="#0b2730" stroke-width="2"/></g>`;
   const cle = cid + '|' + plan.fichier;
   cadre.innerHTML = `<div class="plan-monde" style="width:${W}px;height:${H}px"><img src="api/plan/${esc(plan.fichier)}" alt="Plan : ${esc(c.n)}" draggable="false">
-    <svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="none">${sorties.map(sortie).join('')}${points.map(marque).join('')}</svg></div>
+    <svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="none">${trajet}${sorties.map(sortie).join('')}${points.map(marque).join('')}</svg></div>
     <div class="plan-outils"><button type="button" data-z="1.5" aria-label="Zoomer">+</button><button type="button" data-z="0.667" aria-label="Dézoomer">−</button><button type="button" data-z="0" aria-label="Tout voir">⤢</button></div>`;
   Object.assign(vuePlan, { W, H, x0, y0, points, sorties });
   if (vuePlan.cle !== cle) { vuePlan.cle = cle; cadrer(); } else appliquerVue();
-  $('#plan-legende').innerHTML = (points.length ? participants().map(j => `<span><i class="joueur-pt" style="--c:${couleurJoueur(j)}"></i>${esc(j.nom)}</span>`).join('') : '<span>Aucun point de quête précis sur cette carte.</span>') +
+  $('#plan-legende').innerHTML = pr ? (points.length ? '<span><i class="joueur-pt" style="--c:#0a4d68"></i>étapes dans l\'ordre</span><span><i class="joueur-pt" style="--c:#FFD166"></i>trajet conseillé</span>' : '<span>Pas de point précis pour ces quêtes : suis la liste.</span>') + (sorties.length ? '<span><i class="joueur-pt" style="--c:#2FBF71;border-radius:2px"></i>sortie PMC</span><span><i class="joueur-pt" style="--c:#E0A526;border-radius:2px"></i>sortie partagée</span>' : '') : (points.length ? participants().map(j => `<span><i class="joueur-pt" style="--c:${couleurJoueur(j)}"></i>${esc(j.nom)}</span>`).join('') : '<span>Aucun point de quête précis sur cette carte.</span>') +
     (sorties.length ? '<span><i class="joueur-pt" style="--c:#2FBF71;border-radius:2px"></i>sortie PMC</span><span><i class="joueur-pt" style="--c:#E0A526;border-radius:2px"></i>sortie partagée</span>' : '');
   $('#plan-info').textContent = points.length ? 'Touche un point pour voir ce qu\'il faut y faire.' : '';
 }
@@ -1386,6 +1516,10 @@ function toucherPlan(el) {
   }
   const pt = vuePlan.points[+g.dataset.i];
   if (!pt) return;
+  if (pt.zone) {
+    $('#plan-info').innerHTML = `<b>Étape ${pt.num}</b> : ` + pt.zone.e.map(e => `${esc(e.ob.d)} <span class="meta">(${esc(e.c.q.n)})</span>`).join(' · ');
+    return;
+  }
   const memes = vuePlan.points.filter(x => x.num === pt.num && x.ob.id === pt.ob.id).length;
   $('#plan-info').innerHTML = `<b>${pt.num}. ${esc(pt.q.n)}</b> : ${esc(pt.ob.d)}${memes > 1 ? ` <span class="badge">un des ${memes} endroits possibles</span>` : ''}${participants().length > 1 ? ' · ' + esc(pt.j.nom) : ''}`;
 }

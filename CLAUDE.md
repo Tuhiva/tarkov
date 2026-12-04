@@ -43,6 +43,8 @@ Couleurs et polices de Tuhiva/pret-maman (`--mer #0a4d68`, `--bg #EDF3F5`, `--ac
 
 Onglets : Quêtes, Raid, Objets, Planque, Équipe.
 
+Onglet Raid, « Plan conseillé » (demande de Tuhiva, 04/12/2026), par défaut ; « Toutes les quêtes de la carte » à côté. `planRaid()` : note chaque quête en cours sur la carte (étapes ici, finie dans ce raid +3, débloque d'autres quêtes, beaucoup de tirs −2), en prend 3 ou 4 en préférant celles dont les objectifs sont proches (`PROCHE` = 60 m) ; trajet le plus court entre les étapes qui ont un point (on essaie chaque départ, puis le plus proche), étapes à moins de 60 m regroupées (« à faire en même temps »), sortie PMC la plus proche à la fin (pas les sorties Co-op). Le plan montre les numéros et le trajet en pointillés.
+
 ## Version de test : https://tarkov-test.tuhiva.fr (branche `test`)
 
 - **tarkov.tuhiva.fr** suit `main` (service `tarkov`, port 8101, `/srv/apps/tarkov`), **tarkov-test.tuhiva.fr** suit `test` (service `tarkov-test`, port 8102, `/srv/apps/tarkov-test`).
