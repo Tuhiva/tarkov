@@ -56,6 +56,10 @@ SOURCE_DIR = os.environ.get("TARKOV_SOURCE_DIR") or None
 MAJ_HEURES = float(os.environ.get("TARKOV_MAJ_HEURES", "12"))
 # Cartes du wiki français : relues tous les WIKI_JOURS jours (0 = jamais). En essai (SOURCE_DIR), seulement avec TARKOV_WIKI_API.
 WIKI_API = os.environ.get("TARKOV_WIKI_API") or ("" if SOURCE_DIR else jeu.WIKI_API)
+# Cartes du wiki mises dans le dépôt (app/cartes/, envoyées par Tuhiva le 04/12/2026). La mise à jour automatique
+# n'installe que les fichiers de FICHIERS : sur le VPS, on les lit donc dans la copie du dépôt (…/repo/app/cartes).
+CARTES_DIR = next((d for d in (STATIC / "cartes", STATIC.parent / "repo" / "app" / "cartes") if (d / "cartes.json").is_file()),
+                  STATIC / "cartes")
 WIKI_JOURS = float(os.environ.get("TARKOV_WIKI_JOURS", "7"))
 
 PORTAIL = (os.environ.get("TARKOV_PORTAIL") or "").strip().rstrip("/")
@@ -791,8 +795,23 @@ class Gestionnaire(BaseHTTPRequestHandler):
             return self._envoyer(200, f.read_bytes(), "image/svg+xml", "public, max-age=86400",
                                  {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
         if chemin == "/api/wiki":
-            f = JEU_DIR / "wiki" / "index.json"
-            return self._envoyer(200, f.read_bytes() if f.is_file() else b"{}", "application/json; charset=utf-8")
+            index = {}
+            for f, dossier in ((JEU_DIR / "wiki" / "index.json", "api/wiki/"), (CARTES_DIR / "cartes.json", "api/cartes/")):
+                try:
+                    lu = json.loads(f.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                for nn, w in lu.items():
+                    for im in w.get("images") or []:
+                        im["url"] = dossier + im.get("f", "")
+                    index[nn] = w          # les cartes du dépôt passent devant celles téléchargées
+            return self._json(200, index)
+        m = re.fullmatch(r"/api/cartes/([a-z0-9-]{1,40}-[0-9]{1,2})\.webp", chemin)
+        if m:
+            f = CARTES_DIR / f"{m.group(1)}.webp"
+            if not f.is_file():
+                return self._json(404, {"erreur": "image introuvable"})
+            return self._envoyer(200, f.read_bytes(), "image/webp", "public, max-age=86400")
         m = re.fullmatch(r"/api/wiki/([a-z0-9-]{1,40}-[0-9]{1,2})\.(png|jpg|webp)", chemin)
         if m:
             f = JEU_DIR / "wiki" / f"{m.group(1)}.{m.group(2)}"

@@ -1,0 +1,156 @@
+{
+ "customs": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "customs-1.webp",
+    "titre": "Carte des Douanes (re3mr)",
+    "l": 4096,
+    "h": 2623,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Re3mrCustoms2.webp"
+   }
+  ]
+ },
+ "factory": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "factory-1.webp",
+    "titre": "Carte 2D de l'Usine (re3mr)",
+    "l": 4096,
+    "h": 2029,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Factory2DMapbyRe3mr.webp"
+   }
+  ]
+ },
+ "ground-zero": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "ground-zero-1.webp",
+    "titre": "Carte de Point zéro (xTycho)",
+    "l": 4096,
+    "h": 4096,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:GroundZeroByxTycho.webp"
+   }
+  ]
+ },
+ "interchange": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "interchange-1.webp",
+    "titre": "Carte de l'Échangeur (re3mr)",
+    "l": 4096,
+    "h": 2304,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:InterchangeMapByre3mr.webp"
+   }
+  ]
+ },
+ "lighthouse": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "lighthouse-1.webp",
+    "titre": "Carte du Phare (Jindouz)",
+    "l": 2242,
+    "h": 3892,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Jindouz_Lighthouse_Map_V1.webp"
+   }
+  ]
+ },
+ "reserve": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "reserve-1.webp",
+    "titre": "Carte de la Base militaire (re3mr)",
+    "l": 4096,
+    "h": 2304,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Re3mrReserveCardinalNorthWikiVer.webp"
+   }
+  ]
+ },
+ "shoreline": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "shoreline-1.webp",
+    "titre": "Carte 2D du Littoral (Monki, mise à jour par Jindouz)",
+    "l": 4096,
+    "h": 2805,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Shoreline2DMapByMonkiUpdatedByJindouz.webp"
+   }
+  ]
+ },
+ "streets-of-tarkov": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "streets-of-tarkov-1.webp",
+    "titre": "Carte 3D des Rues de Tarkov (RE3MR)",
+    "l": 4096,
+    "h": 2607,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:StreetsOfTarkov3DMapByRE3MR.webp"
+   }
+  ]
+ },
+ "the-lab": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "the-lab-1.webp",
+    "titre": "Carte du Labo",
+    "l": 2048,
+    "h": 2048,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:TheLabMapFull.webp"
+   }
+  ]
+ },
+ "the-labyrinth": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "the-labyrinth-1.webp",
+    "titre": "Carte du Labyrinthe (re3mr)",
+    "l": 4096,
+    "h": 3686,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:The_Labyrinth_Map_by_re3mr.webp"
+   }
+  ]
+ },
+ "woods": {
+  "page": "Escape from Tarkov Wiki",
+  "lien": "https://escapefromtarkov.fandom.com/fr/wiki/Cartes",
+  "langue": "fr",
+  "images": [
+   {
+    "f": "woods-1.webp",
+    "titre": "Carte des Bois (Glory4lyfe)",
+    "l": 4096,
+    "h": 4008,
+    "source": "https://escapefromtarkov.fandom.com/wiki/File:Glory4lyfeWoods_map_v4_marked.webp"
+   }
+  ]
+ }
+}

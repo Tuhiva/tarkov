@@ -780,10 +780,10 @@ function montrerWiki() {
   $('#dw-choix').hidden = w.images.length < 2;
   $('#dw-choix').innerHTML = w.images.map((x, i) => `<button class="puce-f" type="button" data-wiki-i="${i}" aria-pressed="${i === wikiVue.i}">${esc(x.titre)}</button>`).join('');
   const img = $('#dw-img');
-  if (img.dataset.f !== im.f) { img.dataset.f = im.f; img.src = 'api/wiki/' + encodeURIComponent(im.f); img.alt = 'Carte ' + im.titre; }
+  if (img.dataset.f !== im.f) { img.dataset.f = im.f; img.src = im.url || 'api/wiki/' + encodeURIComponent(im.f); img.alt = 'Carte ' + im.titre; }
   img.style.width = (ZOOMS[wikiVue.z] * 100) + '%';
   $('#dw-zoom').textContent = ZOOMS[wikiVue.z] === 1 ? 'Écarte deux doigts ou touche + pour zoomer' : `Zoom × ${ZOOMS[wikiVue.z]}`;
-  $('#dw-credit').innerHTML = `Image : <a href="${esc(im.source || w.lien)}" target="_blank" rel="noopener noreferrer">${esc(im.titre)}</a>, page « <a href="${esc(w.lien)}" target="_blank" rel="noopener noreferrer">${esc(w.page)}</a> » du wiki Escape from Tarkov (Fandom), licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA</a>. Copie gardée par l'appli, mise à jour chaque semaine.`;
+  $('#dw-credit').innerHTML = `Image : <a href="${esc(im.source || w.lien)}" target="_blank" rel="noopener noreferrer">${esc(im.titre)}</a>, page « <a href="${esc(w.lien)}" target="_blank" rel="noopener noreferrer">${esc(w.page)}</a> » du wiki Escape from Tarkov (Fandom), licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA</a>. Copie gardée par l'appli.`;
 }
 function zoomWiki(sens) {
   const vue = $('#dw-vue'), avant = ZOOMS[wikiVue.z];

@@ -268,14 +268,19 @@ try:
         code, corps, _, _ = appel(port, "/api/jeu")
         verifier(code == 200 and len(json.loads(corps).get("quetes", [])) == 7, e + f"/api/jeu ne renvoie pas les quêtes ({code})")
         for _ in range(50):                      # puis les cartes du wiki
-            idx = json.loads(appel(port, "/api/wiki")[1])
-            if idx:
+            if donnees_de(port, TUHIVA)[1].get("jeu", {}).get("wiki", {}).get("etat") in ("ok", "erreur"):
                 break
             time.sleep(0.1)
-        f = ((idx.get("factory") or {}).get("images") or [{}])[0].get("f", "")
-        code, corps, _, _ = appel(port, "/api/wiki/" + f)
-        verifier(f and code == 200 and corps == PNG, e + f"la carte du wiki de l'Usine ne s'affiche pas ({code})")
-        verifier(set(idx) == {"factory", "customs"}, e + f"cartes du wiki attendues : Usine (wiki français) et Douanes (wiki anglais), reçu {list(idx)}")
+        idx = json.loads(appel(port, "/api/wiki")[1])
+        code, corps, _, _ = appel(port, "/api/wiki/factory-1.png")
+        verifier(code == 200 and corps == PNG, e + f"la carte téléchargée de l'Usine ne s'affiche pas ({code})")
+        verifier(set(idx) >= {"factory", "customs", "woods", "the-lab"}, e + f"cartes du wiki attendues (dépôt + téléchargées), reçu {list(idx)}")
+        verifier(idx.get("woods", {}).get("images", [{}])[0].get("url", "").startswith("api/cartes/"), e + "les cartes du dépôt ne passent pas devant")
+        code, corps, _, _ = appel(port, "/" + idx["woods"]["images"][0]["url"])
+        verifier(code == 200 and corps[:4] == b"RIFF", e + f"la carte des Bois du dépôt ne s'affiche pas ({code})")
+        for nn, w in json.load(open(os.path.join(APP, "cartes", "cartes.json"), encoding="utf-8")).items():
+            for im in w["images"]:
+                verifier(os.path.isfile(os.path.join(APP, "cartes", im["f"])) and im.get("source"), f"[cartes] {nn} : image ou source manquante")
         _, corps = donnees_de(port, TUHIVA)
         verifier(corps.get("jeu", {}).get("wiki", {}).get("etat") == "ok", e + f"l'état du wiki n'est pas donné : {corps.get('jeu')}")
         verifier(appel(port, "/api/admin/wiki", "POST", {}, entetes=NAEA)[0] == 403, e + "un ami peut relancer le wiki")
