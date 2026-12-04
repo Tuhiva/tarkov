@@ -263,6 +263,12 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
 .import-res li:first-child{border-top:0}
 .import-res .lu{font-size:13px;color:var(--ink-3)}
 .import-res .rate{color:var(--danger)}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
+.sugg[hidden]{display:none}
+.sugg .meta{flex:none}
+.sugg button{border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 14px var(--txt);padding:6px 12px;cursor:pointer;text-align:left}
+.sugg button small{font-weight:500;color:var(--ink-3)}
+.import-res .sugg{margin:6px 0 0}
 .deux-col{display:block}
 .rang-objet{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:14.5px}
 
@@ -494,6 +500,7 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
     <h2 id="di-titre">Ajouter mes quêtes en cours</h2>
     <p class="intro" style="margin:8px 0 12px">Colle ou tape les noms de tes quêtes en cours, une par ligne, en français ou en anglais. Les quêtes qui viennent avant chacune seront notées terminées.</p>
     <div class="champ"><label for="di-texte">Mes quêtes</label><textarea id="di-texte" placeholder="Shortage&#10;Sauver la taupe&#10;…"></textarea></div>
+    <div class="sugg" id="di-sugg" hidden></div>
     <ul class="import-res" id="di-res"></ul>
     <div class="pied"><span class="flex"></span><button class="btn" type="button" id="di-ok" disabled>Ajouter</button></div>
   </div>
@@ -1122,6 +1129,25 @@ function ressemblance(a, b) {
   for (const [k, v] of pb) { nb += v; commun += Math.min(v, pa.get(k) || 0); }
   return na + nb ? 2 * commun / (na + nb) : 0;
 }
+// Les n quêtes les plus proches de ce qui est tapé (début du nom, morceau, puis ressemblance)
+function suggestions(ligne, p, n = 3) {
+  const k = cleTexte(ligne.replace(/^[\s\-*•\d.)]+/, ''));
+  if (k.length < 2) return [];
+  const vus = new Set(), res = [];
+  const notes = J.quetes.filter(q => faction(p, q)).map(q => {
+    const noms = [cleTexte(q.n), cleTexte(q.e)];
+    const note = noms.some(t => t.startsWith(k)) ? 3 : noms.some(t => t.includes(k)) ? 2 : Math.max(...noms.map(t => ressemblance(k, t)));
+    return [note, q];
+  }).filter(x => x[0] >= 0.45).sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n));
+  for (const [, q] of notes) {
+    const cle = cleTexte(q.e);
+    if (vus.has(cle)) continue;
+    vus.add(cle); res.push(q);
+    if (res.length >= n) break;
+  }
+  return res;
+}
+const boutonSugg = (q, i) => `<button type="button" data-sugg="${esc(q.n)}" data-ligne="${i}">${esc(q.n)}${q.e !== q.n ? ` <small>${esc(q.e)}</small>` : ''}</button>`;
 function procheQuete(k, qs) {
   // La plus ressemblante, si elle ressemble assez et nettement plus que la suivante (sinon on ne devine pas)
   const nums = k.match(/\d+/g) || [];       // « Partie 5 » : seulement les quêtes qui ont ce numéro
@@ -1133,11 +1159,18 @@ function procheQuete(k, qs) {
 }
 function lireImport() {
   const p = progression();
-  const lignes = $('#di-texte').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 80);
-  const res = lignes.map(l => ({ l, q: chercherQuete(l, p) }));
+  const lignes = $('#di-texte').value.split('\n').map((l, n) => ({ l: l.trim(), n })).filter(x => x.l).slice(0, 80);
+  const res = lignes.map(({ l, n }) => ({ l, n, q: chercherQuete(l, p) }));
   $('#di-res').innerHTML = res.map((r, i) => r.q
     ? `<li><input type="checkbox" class="coche" data-i="${i}" ${etatQ(p, r.q.id) === 'a' ? 'disabled' : 'checked'}><span><b>${esc(r.q.n)}</b>${r.q.e !== r.q.n ? ` <span class="lu">(${esc(r.q.e)})</span>` : ''}<br><span class="lu">${esc(marchand(r.q.m).n)}${etatQ(p, r.q.id) === 'a' ? ' · déjà en cours' : ''}${cleTexte(r.l) !== cleTexte(r.q.n) && cleTexte(r.l) !== cleTexte(r.q.e) ? ' · tu as écrit : « ' + esc(r.l) + ' », vérifie que c\'est la bonne' : ''}</span></span></li>`
-    : `<li><span class="rate">Pas trouvée : « ${esc(r.l)} »</span></li>`).join('');
+    : `<li><span><span class="rate">Pas trouvée : « ${esc(r.l)} »</span>${(sg => sg.length ? `<span class="sugg"><span class="meta">Tu voulais dire :</span>${sg.map(q => boutonSugg(q, r.n)).join('')}</span>` : '')(suggestions(r.l, p))}</span></li>`).join('');
+  // Suggestions pour la ligne en train d'être tapée
+  const t = $('#di-texte'), avant = t.value.slice(0, t.selectionStart), n = avant.split('\n').length - 1;
+  const ici = (t.value.split('\n')[n] || '').trim();
+  const exact = J.quetes.some(q => cleTexte(q.n) === cleTexte(ici) || cleTexte(q.e) === cleTexte(ici));
+  const sg = document.activeElement === t && ici && !exact ? suggestions(ici, p, 4) : [];
+  $('#di-sugg').hidden = !sg.length;
+  $('#di-sugg').innerHTML = sg.length ? '<span class="meta">Suggestions :</span>' + sg.map(q => boutonSugg(q, n)).join('') : '';
   lireImport.res = res;
   majBoutonImport();
 }
@@ -1148,6 +1181,20 @@ function majBoutonImport() {
 }
 $('#b-import').addEventListener('click', () => { $('#di-texte').value = ''; $('#di-res').innerHTML = ''; majBoutonImport(); $('#dlg-import').showModal(); });
 $('#di-texte').addEventListener('input', lireImport);
+$('#di-texte').addEventListener('click', lireImport);
+$('#di-texte').addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) lireImport(); });
+// Toucher une suggestion : elle remplace la ligne tapée
+$('#dlg-import').addEventListener('pointerdown', e => { if (e.target.closest('[data-sugg]')) e.preventDefault(); });   // garde le clavier ouvert
+$('#dlg-import').addEventListener('click', e => {
+  const b = e.target.closest('[data-sugg]'); if (!b) return;
+  const t = $('#di-texte'), lignes = t.value.split('\n'), n = +b.dataset.ligne;
+  lignes[n] = b.dataset.sugg;
+  if (n === lignes.length - 1) lignes.push('');
+  t.value = lignes.join('\n');
+  const fin = lignes.slice(0, n + 1).join('\n').length + 1;
+  t.focus(); t.setSelectionRange(fin, fin);
+  lireImport();
+});
 $('#di-res').addEventListener('change', majBoutonImport);
 $('#di-ok').addEventListener('click', () => {
   const ids = $$('#di-res .coche:checked:not(:disabled)').map(c => lireImport.res[+c.dataset.i].q.id);
