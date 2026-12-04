@@ -1,0 +1,70 @@
+# Quêtes Tarkov : notes pour Claude
+
+Réponds en français, avec des mots simples : Tuhiva n'est pas développeur.
+
+## Le projet
+
+Aide pour Escape from Tarkov (demande de Tuhiva le 03/12/2026) : suivi des quêtes en cours, préparation d'un raid par carte, objets « trouvés en raid » (FIR) à garder.
+Faite sur le modèle de Tuhiva/budget et Tuhiva/pret-maman (écran de connexion, déploiement, design « Lagon ») : en cas de doute, regarder comment c'est fait là-bas.
+
+Choix de Tuhiva (03/12/2026) :
+- Nom « Quêtes Tarkov » (court « Tarkov »), adresses tarkov.tuhiva.fr / tarkov-test.tuhiva.fr, dépôt Tuhiva/tarkov, tuile kaki sur le portail.
+- Avec des amis (groupe `tarkov` du portail) : chacun a sa progression et voit celle des autres.
+- Données de tarkov.dev, mode **PvE**.
+- Ses quêtes en cours arrivent par captures d'écran : on lui donne la liste des noms à coller dans « Ajouter mes quêtes en cours ».
+- Onglet Raid : liste ET plan de la carte.
+- Objets FIR : pour les quêtes en cours, à venir et la planque (pas le Kappa).
+- Noms en français, avec le nom anglais à côté.
+
+## Données du jeu (`app/jeu.py`)
+
+- Source : fichiers publics `https://json.tarkov.dev/pve/{tasks,hideout,maps,traders,items}` + `_fr` / `_en` (traductions). L'API GraphQL api.tarkov.dev était en panne le 03/12/2026, d'où ces fichiers.
+- Calage des plans : `maps.json` de the-hideout/tarkov-dev ; plans SVG : the-hideout/tarkov-dev-svg-maps (nettoyés par `preparer_plan` : pas de script, pas de lien externe). Pas de plan pour Lab, Icebreaker, Labyrinth.
+- `construire()` fait un `jeu.json` compact (quêtes, objets utiles, cartes, marchands, planque). Le serveur le relit toutes les 12 h (`TARKOV_MAJ_HEURES`) dans un fil à part et garde l'ancien en cas d'échec. Un admin peut forcer : onglet Équipe, « Relire tarkov.dev maintenant ».
+- Projection des positions sur le plan : comme le code de tarkov-dev (rotation `coordinateRotation`, `transform`, `svgBounds`).
+- `tests/exemple/` : quelques quêtes et la carte Factory, pour que `tests/check.py` ne dépende pas d'internet.
+
+## Progression des joueurs
+
+- Un fichier par joueur `donnees/joueurs/j<empreinte>.json` (`id_joueur` = sha256 de « tarkov: » + e-mail), `{rev, nom, maj, env, data}`, copies dans `sauvegardes/` (une par 10 min au plus, 100 gardées).
+- `data` : `{version:1, niveau, faction:''|'BEAR'|'USEC', q:{idQuête:{e:'a'(en cours)|'t'(terminée), o:{idObjectif:nombre}}}, pl:{idStation:niveau}, st:{idObjet:nombre en stock}}`, vérifié par `valide()`.
+- `PUT /api/progression` avec `rev` (409 si modifié ailleurs : la page rejoue ses modifications). Chacun n'écrit que la sienne ; `GET /api/data` renvoie celles de tous (sans e-mail).
+- Marquer une quête en cours ou terminée marque terminées toutes celles qu'il fallait finir avant.
+
+## Connexion (comme le budget)
+
+- Mode « appli » sur le VPS : `TARKOV_PORTAIL` dans les services écrits par `tarkov.sh`. Cookie `tq`, 90 jours, `donnees/sessions.json` (600). En-tête `X-Tarkov: 1` exigé pour toute écriture. Les en-têtes `Remote-*` ne sont jamais crus dans ce mode.
+- **Sans `TARKOV_PORTAIL` ni `TARKOV_LOCAL=1`, le serveur refuse de démarrer.**
+
+## Design « Lagon »
+
+Couleurs et polices de Tuhiva/pret-maman (`--mer #0a4d68`, `--bg #EDF3F5`, `--accent #0B6E66`, `--lagon #6FD9CB`, Barlow). Téléphone : barre d'onglets blanche flottante en bas. Grand écran (≥ 900 px) : onglets dans l'en-tête, vues en deux colonnes. Icônes : viseur blanc sur bleu mer (jaunes en test).
+
+Onglets : Quêtes, Raid, Objets, Planque, Équipe.
+
+## Version de test : https://tarkov-test.tuhiva.fr (branche `test`)
+
+- **tarkov.tuhiva.fr** suit `main` (service `tarkov`, port 8101, `/srv/apps/tarkov`), **tarkov-test.tuhiva.fr** suit `test` (service `tarkov-test`, port 8102, `/srv/apps/tarkov-test`).
+- **Façon de travailler** : chaque changement part d'abord sur `test`. On ne met sur `main` que quand Tuhiva le demande (« mets en prod »).
+
+## Déploiement : chaque push sur `main` part en ligne
+
+Le VPS vérifie le dépôt chaque minute (`tarkov-update.timer`, `tarkov-test-update.timer`, clé `/root/.ssh/tarkov_deploy`). Avant l'installation : `python3 tests/check.py` (utilisateur `tarkov`) ; échec = version refusée. Serveur muet après la mise à jour = retour à la version précédente. Historique : `sudo tail /srv/apps/tarkov(-test)/deploy.log`. Seuls les fichiers de `app/` listés dans `FICHIERS` sont installés (même liste dans `tarkov.sh`, `deploy/tarkov-update.sh` et `tests/check.py`, vérifié).
+
+Avant chaque push :
+1. `python3 tests/check.py` doit afficher « Vérifications OK ».
+2. Tester l'interface dans un navigateur, en largeur mobile (390 px) et sur grand écran.
+3. Message de commit court, en français, qui dit ce qui change pour l'utilisateur.
+
+`deploy/tarkov-update.sh` et `tarkov.sh` ne sont pas relancés automatiquement : dis-le à Tuhiva si tu les modifies.
+
+## Portail
+
+Ligne `tarkov` dans `applis.json` du dépôt Tuhiva/portail (`acces: appli`, ports 8101/8102). Changement du portail = avec l'accord de Tuhiva (pas de version de test du portail).
+
+## Fichiers
+
+- `app/index.html` : toute la page (HTML, CSS, un seul `<script>`).
+- `app/server.py` : serveur Python sans dépendance. `app/jeu.py` : lecture des données de tarkov.dev.
+- `tests/check.py`, `tests/exemple/`, `deploy/`, `tarkov.sh` (installation : services, Caddy `/etc/caddy/tarkov.caddy`, `copier-donnees`).
+- **Jamais dans Git** : les données (`/srv/apps/tarkov*/donnees`).

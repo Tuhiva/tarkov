@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a4d68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tarkov">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<title>Quêtes Tarkov</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#EDF3F5; --surface:#FFFFFF; --ink:#12303B; --ink-2:#4F6670; --ink-3:#587079;
+  --line:#DCE6EA; --line-2:#B9CAD1; --grid:#E6EEF1;
+  --mer:#0a4d68; --mer-doux:#CFE3EA; --lagon:#6FD9CB;
+  --accent:#0B6E66; --accent-press:#095A53; --accent-soft:#D8EEEA;
+  --test:#FFEFC7; --test-ink:#5C4100;
+  --danger:#B3261E; --attente:#FFF0C7; --attente-ink:#6B4A00; --diff:#FBE4E1;
+  --fir:#FBE9D0; --fir-ink:#8A4B00;
+  --cond: 'Barlow Condensed', 'HelveticaNeue-CondensedBold', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --num: Barlow, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --txt: Barlow, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --nav-h: 62px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--mer)}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.45 var(--txt);
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 40px)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+
+.envbar{background:var(--test);color:var(--test-ink);font-size:14px;line-height:1.35;padding:8px 16px;
+  padding-top:calc(8px + env(safe-area-inset-top));text-align:center}
+
+/* En-tête bleu mer */
+.mer{position:relative;background:var(--mer);color:#fff;padding-bottom:34px}
+.mer :focus-visible{outline-color:#fff}
+.relief{position:absolute;left:0;bottom:-1px;width:100%;height:34px;display:block}
+.relief path{fill:var(--bg)}
+.top{display:flex;align-items:center;gap:12px;max-width:680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 20px 6px}
+.envbar:not([hidden]) ~ .mer .top{padding-top:14px}
+.top h1{flex:none;font:600 24px/1.2 var(--cond);margin:0;letter-spacing:.01em;white-space:nowrap}
+.sync{flex:1;min-width:0;font-size:13px;color:var(--mer-doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sync.alerte{color:#FFC9BF}
+.hero{max-width:680px;margin:0 auto;padding:6px 20px 4px}
+.hero-label{margin:0;font-size:15px;line-height:20px;color:var(--mer-doux)}
+.hero-num{margin:0;font:700 clamp(40px,13vw,60px)/1.05 var(--cond);white-space:nowrap}
+.hero-alt{margin:2px 0 0;font-size:15px;line-height:21px;color:var(--mer-doux)}
+.jauge{margin:12px 0 6px;height:10px;border-radius:5px;background:rgba(255,255,255,.22);overflow:hidden;display:flex}
+.jauge i{display:block;height:100%;background:var(--lagon);border-radius:5px}
+.jauge-leg{display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:18px;color:var(--mer-doux)}
+.jauge-leg b{display:block;color:#fff;font:600 16px/20px var(--num)}
+.jauge-leg div:last-child{text-align:right}
+
+main{max-width:680px;margin:0 auto;padding:0 16px}
+section.vue{padding-top:6px}
+.bloc{background:var(--surface);border-radius:18px;padding:16px;margin-top:14px}
+.bloc h2{font:600 21px/24px var(--cond);margin:0 0 6px}
+.bloc h3{font:600 17px/22px var(--cond);margin:14px 0 4px;letter-spacing:.01em}
+.intro{margin:0 0 12px;color:var(--ink-2);font-size:15px}
+.note-bas{font-size:14px;color:var(--ink-2);margin:12px 2px 0}
+.entete-vue{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 4px 10px}
+.entete-vue h2{font:600 28px/1.2 var(--cond);margin:0}
+.sous-titre{font:600 20px/24px var(--cond);margin:22px 4px 8px}
+.vide{padding:22px 16px;color:var(--ink-2);text-align:center;background:var(--surface);border-radius:18px}
+
+.btn{appearance:none;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;
+  padding:11px 18px;font-size:16px;cursor:pointer;min-height:48px}
+.btn:active{background:var(--accent-press)}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.btn.contour{background:var(--surface);color:var(--mer);box-shadow:inset 0 0 0 1.5px #9DB5BD}
+.btn.discret{background:transparent;color:var(--accent);padding:12px 8px}
+.btn.danger{background:transparent;color:var(--danger);padding:12px 8px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.plein{width:100%}
+.btn.petit{min-height:38px;padding:7px 12px;font-size:14.5px;border-radius:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions .btn{flex:1;min-width:140px}
+.lien{appearance:none;border:0;background:none;padding:6px 0;font:inherit;font-size:14px;font-weight:600;color:var(--mer);text-decoration:underline;cursor:pointer}
+
+/* Contrôle segmenté et puces de filtre */
+.seg{display:flex;background:#DFE8EC;border-radius:12px;padding:2px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg label{position:relative;flex:1}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:7px 10px;border-radius:10px;font-size:15px;font-weight:600;color:var(--ink-2);white-space:nowrap;text-align:center}
+.seg input:checked + span{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(18,48,59,.14)}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:1px}
+.seg span small{font-weight:500;color:var(--ink-3)}
+.puces{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.puces::-webkit-scrollbar{display:none}
+.puce-f{flex:none;appearance:none;border:0;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600;cursor:pointer;
+  background:var(--surface);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2);white-space:nowrap}
+.puce-f[aria-pressed="true"]{background:var(--mer);color:#fff;box-shadow:none}
+.puce-f small{font-weight:500;opacity:.8}
+.recherche{width:100%;font-size:16px;padding:11px 14px;border:1px solid var(--line-2);border-radius:14px;background:#fff;min-height:46px;margin:10px 0 4px}
+
+/* Listes */
+.liste{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:18px;overflow:hidden}
+.liste > li + li{border-top:1px solid var(--line)}
+.ligne{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px 16px;cursor:pointer}
+.ligne:active{background:#F2F7F8}
+.ligne.fixe{cursor:default}
+.ligne.fixe:active{background:none}
+.ligne .corps{flex:1;min-width:0}
+.ligne .t{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.ligne .en{display:block;font-size:13.5px;color:var(--ink-3);font-style:italic;line-height:1.3;overflow-wrap:anywhere}
+.ligne .s{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+.ligne .m{flex:none;text-align:right;font:600 15px var(--num);color:var(--ink-2)}
+.groupe-titre{display:flex;align-items:center;gap:10px;margin:18px 4px 8px;font:600 19px/22px var(--cond)}
+.groupe-titre img{width:30px;height:30px;border-radius:8px;object-fit:cover;background:var(--mer-doux)}
+.groupe-titre small{font:500 14px var(--txt);color:var(--ink-3)}
+.etat{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line-2)}
+.etat.a{background:#E0A526}
+.etat.t{background:var(--accent)}
+.etat.d{background:transparent;box-shadow:inset 0 0 0 2px var(--accent)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;margin:2px 4px 0 0;vertical-align:middle;
+  background:var(--grid);color:var(--ink-2);font-style:normal;white-space:nowrap}
+.badge.fir{background:var(--fir);color:var(--fir-ink)}
+.badge.ok{background:var(--accent-soft);color:var(--accent)}
+.badge.att{background:var(--attente);color:var(--attente-ink)}
+.badge.rouge{background:var(--diff);color:var(--danger)}
+.ico{flex:none;width:44px;height:44px;border-radius:10px;background:#2B3A40;object-fit:contain}
+.ico.p{width:30px;height:30px;border-radius:7px}
+.joueur-pt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:baseline}
+
+/* Résumé */
+.res-ligne{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.res-ligne:first-of-type{border-top:0}
+.res-ligne .corps{flex:1;min-width:0}
+.res-ligne .t{font-weight:600}
+.res-ligne .s{font-size:14px;color:var(--ink-2)}
+.res-ligne .fl{flex:none;color:var(--line-2)}
+.grand-chiffre{font:700 26px/1 var(--cond);color:var(--mer);min-width:34px;text-align:center}
+
+/* Compteur − / + */
+.compteur{display:inline-flex;align-items:center;gap:2px;flex:none}
+.compteur button{appearance:none;border:0;width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:600;cursor:pointer;line-height:1}
+.compteur button:active{background:#C3E3DE}
+.compteur output{min-width:52px;text-align:center;font:600 16px var(--num)}
+.coche{flex:none;appearance:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line-2);background:#fff;cursor:pointer;display:grid;place-items:center;margin:0}
+.coche:checked{background:var(--accent);border-color:var(--accent)}
+.coche:checked::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+
+/* Étapes d'une quête */
+.etapes{list-style:none;margin:6px 0 0;padding:0}
+.etapes li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.etapes li:first-child{border-top:0}
+.etapes .corps{flex:1;min-width:0}
+.etapes .d{font-size:15.5px;line-height:1.35}
+.etapes .de{font-size:13.5px;line-height:1.3;color:var(--ink-3);font-style:italic}
+.etapes li.fait .d{color:var(--ink-3);text-decoration:line-through}
+.objets-mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.objet-mini{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:3px 8px 3px 3px;font-size:13.5px;max-width:100%}
+.objet-mini img{width:28px;height:28px;border-radius:7px;background:#2B3A40;object-fit:contain;flex:none}
+.objet-mini span{overflow:hidden;text-overflow:ellipsis}
+.num-pt{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c,var(--mer));color:#fff;font:700 14px var(--num)}
+
+/* Plan de la carte */
+.plan-cadre{position:relative;overflow:hidden;border-radius:14px;background:#163238;touch-action:none;user-select:none;-webkit-user-select:none;height:min(62vh,520px)}
+.plan-monde{position:absolute;left:0;top:0;transform-origin:0 0}
+.plan-monde img,.plan-monde svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.plan-monde img{pointer-events:none}
+.plan-outils{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.plan-outils button{appearance:none;border:0;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);color:var(--mer);font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.plan-info{margin:8px 2px 0;font-size:14.5px;color:var(--ink-2);min-height:20px}
+.plan-info b{color:var(--ink)}
+.legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink-2);margin:8px 2px 0}
+.mk{cursor:pointer}
+.mk text{font:700 11px var(--num);fill:#fff;pointer-events:none}
+
+/* Formulaires et fenêtres */
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(600px,100%);max-width:100%;
+  max-height:92vh;border-radius:24px 24px 0 0;margin:auto auto 0;box-shadow:0 -8px 30px rgba(10,48,64,.22)}
+dialog::backdrop{background:rgba(10,48,64,.45)}
+@media (min-width:640px){dialog{border-radius:24px;margin:auto}}
+@media (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:monte .22s ease-out}
+  @keyframes monte{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+}
+dialog form,dialog .cadre{padding:20px 18px calc(16px + env(safe-area-inset-bottom));overflow:auto;max-height:92vh}
+dialog h2{font:600 24px/1.15 var(--cond);margin:0}
+dialog .en-titre{font-size:15px;color:var(--ink-3);font-style:italic;margin:2px 0 6px}
+.meta{font-size:14.5px;color:var(--ink-2);margin:0 0 4px}
+.champ{display:block;margin:0 0 14px}
+.champ > label,.champ > .lab{display:block;font-size:14px;color:var(--ink-2);margin:0 0 5px;font-weight:500}
+.champ input,.champ select,.champ textarea{width:100%;font-size:17px;padding:11px 12px;border:1px solid var(--line-2);border-radius:12px;background:#fff;min-height:48px}
+.champ textarea{min-height:150px;font-size:15px;line-height:1.4}
+.erreur{color:var(--danger);font-size:14.5px;margin:0 0 10px}
+.pied{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.pied .flex{flex:1}
+.fermer{position:absolute;right:12px;top:12px;appearance:none;border:0;background:var(--bg);width:38px;height:38px;border-radius:19px;font-size:20px;cursor:pointer;color:var(--ink-2)}
+.cadre{position:relative}
+
+/* Barre d'onglets flottante */
+nav.onglets{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+nav.onglets div{display:flex;max-width:460px;margin:0 auto;height:var(--nav-h);padding:0 4px;border-radius:31px;
+  background:var(--surface);box-shadow:0 6px 20px rgba(10,48,64,.18),0 0 0 1px rgba(10,48,64,.06);pointer-events:auto}
+nav.onglets a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  text-decoration:none;color:var(--ink-2);font-size:11.5px;font-weight:500;border-radius:25px;min-width:0}
+nav.onglets a[aria-current="page"]{color:var(--mer);font-weight:600}
+nav.onglets a:focus-visible{outline-color:var(--accent);outline-offset:-4px}
+nav.onglets svg{display:block}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:14.5px;z-index:20;max-width:calc(100% - 32px);
+  box-shadow:0 6px 20px rgba(10,48,64,.3)}
+.toast.erreur{background:var(--danger);color:#fff;margin:0}
+
+#ecran-connexion,#ecran-attente{max-width:440px;margin:0 auto;padding:6px 16px 0}
+#ecran-connexion .bloc{padding:20px}
+#ecran-connexion h2{font-size:26px;line-height:30px}
+body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:none !important}
+.pied-compte{margin:26px 4px 0;font-size:14px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.joueur{display:flex;align-items:center;gap:12px}
+.avatar{flex:none;width:42px;height:42px;border-radius:21px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 19px var(--cond)}
+.import-res{list-style:none;margin:0 0 8px;padding:0;max-height:40vh;overflow:auto}
+.import-res li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.import-res li:first-child{border-top:0}
+.import-res .lu{font-size:13px;color:var(--ink-3)}
+.import-res .rate{color:var(--danger)}
+.deux-col{display:block}
+.rang-objet{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:14.5px}
+
+/* ===== Grand écran ===== */
+@media (min-width:900px){
+  body{padding-bottom:56px}
+  .top,.hero,main{max-width:1180px}
+  .top{padding:18px 32px 10px;gap:18px}
+  .top h1{font-size:30px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 420px;column-gap:56px;align-items:end;padding:10px 32px 12px}
+  .hero-num{font-size:66px}
+  main{padding:0 32px}
+  nav.onglets{position:static;padding:0;pointer-events:auto}
+  nav.onglets div{height:44px;max-width:none;margin:0;padding:3px;gap:2px;border-radius:22px;background:rgba(255,255,255,.14);box-shadow:none}
+  nav.onglets a{flex:none;flex-direction:row;gap:8px;padding:0 14px;font-size:15px;color:#fff;border-radius:19px}
+  nav.onglets a[aria-current="page"]{background:#fff;color:var(--mer)}
+  nav.onglets a:focus-visible{outline-color:#fff;outline-offset:2px}
+  nav.onglets svg{width:20px;height:20px}
+  .sync{order:3;flex:none;max-width:200px}
+  .toast{bottom:28px}
+  .deux-col{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 28px;align-items:start}
+  .deux-col > .col-g{position:sticky;top:12px}
+  #vue-raid .deux-col{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .plan-cadre{height:min(76vh,720px)}
+  .ligne:hover{background:#F2F7F8}
+  .ligne.fixe:hover{background:none}
+  .btn:hover{filter:brightness(1.06)}
+}
+</style>
+</head>
+<body>
+<div class="envbar" id="envbar" hidden></div>
+<div class="mer">
+<header class="top">
+  <h1>Quêtes Tarkov</h1>
+  <span class="sync" id="sync" aria-live="polite"></span>
+  <nav class="onglets" aria-label="Sections">
+    <div>
+      <a href="#quetes" data-vue="quetes">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 4.5"/><path d="M3.5 12l1.5 1.5 2.5-3"/><circle cx="5" cy="18" r="1.2"/></svg>
+        Quêtes</a>
+      <a href="#raid" data-vue="raid">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+        Raid</a>
+      <a href="#objets" data-vue="objets">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg>
+        Objets</a>
+      <a href="#planque" data-vue="planque">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
+        Planque</a>
+      <a href="#equipe" data-vue="equipe">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.8"/></svg>
+        Équipe</a>
+    </div>
+  </nav>
+</header>
+<div class="hero" id="hero" hidden>
+  <div>
+    <p class="hero-label" id="h-label">Quêtes en cours</p>
+    <p class="hero-num" id="h-num">…</p>
+    <p class="hero-alt" id="h-alt"></p>
+  </div>
+  <div>
+    <div class="jauge" role="img" id="h-jauge"><i></i></div>
+    <div class="jauge-leg">
+      <div>Terminées<b id="h-fini"></b></div>
+      <div>Quêtes du jeu<b id="h-total"></b></div>
+    </div>
+  </div>
+</div>
+<svg class="relief" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L0 26 L34 22 L62 25 L96 10 L112 17 L134 4 L152 15 L170 9 L196 21 L232 14 L262 23 L300 19 L338 27 L390 24 L390 34 Z"/></svg>
+</div>
+
+<main>
+  <div id="ecran-attente" class="vide" hidden></div>
+
+  <!-- ======== QUÊTES ======== -->
+  <section class="vue" id="vue-quetes" hidden>
+    <div class="deux-col">
+      <div class="col-g">
+        <div class="bloc" id="bloc-resume">
+          <h2>Ce que tu dois faire</h2>
+          <div id="resume"></div>
+        </div>
+        <div class="actions">
+          <button class="btn sec" type="button" id="b-import">Ajouter mes quêtes en cours</button>
+        </div>
+      </div>
+      <div class="col-d">
+        <div class="seg" role="radiogroup" aria-label="Quelles quêtes" style="margin-top:14px">
+          <label><input type="radio" name="filtre-q" value="a" checked><span>En cours <small id="n-a"></small></span></label>
+          <label><input type="radio" name="filtre-q" value="d"><span>Disponibles <small id="n-d"></small></span></label>
+          <label><input type="radio" name="filtre-q" value="t"><span>Terminées <small id="n-t"></small></span></label>
+          <label><input type="radio" name="filtre-q" value="tout"><span>Toutes</span></label>
+        </div>
+        <input class="recherche" type="search" id="q-recherche" placeholder="Chercher une quête (en français ou en anglais)" autocomplete="off" aria-label="Chercher une quête">
+        <div id="l-quetes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== RAID ======== -->
+  <section class="vue" id="vue-raid" hidden>
+    <div class="entete-vue"><h2>Préparer un raid</h2></div>
+    <div class="puces" id="r-cartes" role="group" aria-label="Carte"></div>
+    <div class="puces" id="r-joueurs" role="group" aria-label="Qui part en raid"></div>
+    <div class="deux-col">
+      <div class="col-g">
+        <div class="bloc" id="r-bloc-plan" style="padding:10px">
+          <div class="plan-cadre" id="plan"></div>
+          <p class="plan-info" id="plan-info"></p>
+          <div class="legende" id="plan-legende"></div>
+        </div>
+      </div>
+      <div class="col-d" id="r-liste"></div>
+    </div>
+  </section>
+
+  <!-- ======== OBJETS ======== -->
+  <section class="vue" id="vue-objets" hidden>
+    <div class="entete-vue"><h2>Objets à garder</h2></div>
+    <p class="intro" style="margin:0 4px 10px">Ce qu'il te faut pour tes quêtes et ta planque. Note combien tu en as déjà : la liste se met à jour.</p>
+    <div class="puces" id="o-sources" role="group" aria-label="Pour quoi">
+      <button class="puce-f" type="button" data-src="a" aria-pressed="true">Quêtes en cours</button>
+      <button class="puce-f" type="button" data-src="v" aria-pressed="true">Quêtes à venir</button>
+      <button class="puce-f" type="button" data-src="p" aria-pressed="true">Planque</button>
+      <button class="puce-f" type="button" data-src="fir" aria-pressed="true">Trouvés en raid seulement</button>
+    </div>
+    <input class="recherche" type="search" id="o-recherche" placeholder="Chercher un objet" autocomplete="off" aria-label="Chercher un objet">
+    <div id="l-objets"></div>
+  </section>
+
+  <!-- ======== PLANQUE ======== -->
+  <section class="vue" id="vue-planque" hidden>
+    <div class="entete-vue"><h2>Ma planque</h2></div>
+    <p class="intro" style="margin:0 4px 10px">Indique le niveau de chaque installation : l'appli te dit ce qu'il faut pour le niveau suivant.</p>
+    <div id="l-planque"></div>
+  </section>
+
+  <!-- ======== ÉQUIPE ======== -->
+  <section class="vue" id="vue-equipe" hidden>
+    <div class="entete-vue"><h2>Équipe</h2></div>
+    <div class="bloc">
+      <h2>Mon profil</h2>
+      <div class="joueur" style="margin:6px 0 12px"><span class="avatar" id="p-avatar" style="--c:var(--accent)"></span><div><b id="p-nom"></b><div class="note-bas" style="margin:0" id="p-stats"></div></div></div>
+      <div class="champ">
+        <span class="lab">Mon niveau dans le jeu</span>
+        <div class="compteur" id="p-niveau"><button type="button" data-d="-1" aria-label="Niveau moins un">−</button><output></output><button type="button" data-d="1" aria-label="Niveau plus un">+</button></div>
+      </div>
+      <div class="champ" style="margin:0">
+        <span class="lab">Ma faction (pour cacher les quêtes de l'autre)</span>
+        <div class="seg" role="radiogroup" aria-label="Faction">
+          <label><input type="radio" name="faction" value="USEC"><span>USEC</span></label>
+          <label><input type="radio" name="faction" value="BEAR"><span>BEAR</span></label>
+          <label><input type="radio" name="faction" value=""><span>Pas précisé</span></label>
+        </div>
+      </div>
+    </div>
+    <h3 class="sous-titre">Mes amis</h3>
+    <div id="l-amis"></div>
+    <p class="note-bas">Un ami apparaît ici dès qu'il a ouvert l'appli et noté une quête. Pour lui donner l'accès : onglet Administration de « Mes applis », interrupteur « Quêtes Tarkov ».</p>
+    <div class="bloc" id="bloc-donnees">
+      <h2>Données du jeu</h2>
+      <p class="intro" id="d-etat" style="margin:0"></p>
+      <div class="actions" id="d-actions" hidden><button class="btn sec petit" type="button" id="b-maj-jeu">Relire tarkov.dev maintenant</button></div>
+      <p class="note-bas">Quêtes, objets et cartes du mode PvE, en français et en anglais : <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> (données de la communauté). Plans des cartes : tarkov.dev.</p>
+    </div>
+  </section>
+
+  <p class="pied-compte" id="pied-compte" hidden><span id="pc-nom"></span><button class="lien" type="button" id="b-deconnexion">Se déconnecter</button></p>
+</main>
+
+<!-- ======== Écran de connexion (l'appli vérifie elle-même le compte, comme le ferry) ======== -->
+<section id="ecran-connexion" aria-labelledby="cx-t" hidden>
+  <form id="f-cx" class="bloc" novalidate>
+    <h2 id="cx-t">Connexion</h2>
+    <p class="intro" style="margin:4px 0 12px">Avec ton e-mail et ton mot de passe tuhiva.fr, les mêmes que pour « Mes applis ».</p>
+    <div class="champ">
+      <label for="cx-email">E-mail</label>
+      <input type="email" id="cx-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+    </div>
+    <div class="champ">
+      <label for="cx-mdp">Mot de passe</label>
+      <input type="password" id="cx-mdp" name="motDePasse" autocomplete="current-password" required>
+    </div>
+    <p class="erreur" id="cx-err" role="alert"></p>
+    <button type="submit" class="btn plein" id="cx-ok" style="margin-top:12px">Se connecter</button>
+    <p class="note-bas">Mot de passe oublié ? Demande un lien à Tuhiva.</p>
+  </form>
+</section>
+
+<!-- ======== Une quête ======== -->
+<dialog id="dlg-quete" aria-labelledby="dq-titre">
+  <div class="cadre">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">×</button>
+    <h2 id="dq-titre" style="padding-right:44px"></h2>
+    <p class="en-titre" id="dq-en"></p>
+    <p class="meta" id="dq-meta"></p>
+    <div id="dq-corps"></div>
+    <div class="pied" id="dq-pied"></div>
+  </div>
+</dialog>
+
+<!-- ======== Ajouter ses quêtes en cours ======== -->
+<dialog id="dlg-import" aria-labelledby="di-titre">
+  <div class="cadre">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">×</button>
+    <h2 id="di-titre">Ajouter mes quêtes en cours</h2>
+    <p class="intro" style="margin:8px 0 12px">Colle ou tape les noms de tes quêtes en cours, une par ligne, en français ou en anglais. Les quêtes qui viennent avant chacune seront notées terminées.</p>
+    <div class="champ"><label for="di-texte">Mes quêtes</label><textarea id="di-texte" placeholder="Shortage&#10;Sauver la taupe&#10;…"></textarea></div>
+    <ul class="import-res" id="di-res"></ul>
+    <div class="pied"><span class="flex"></span><button class="btn" type="button" id="di-ok" disabled>Ajouter</button></div>
+  </div>
+</dialog>
+
+<!-- ======== Un ami ======== -->
+<dialog id="dlg-ami" aria-labelledby="da-titre">
+  <div class="cadre">
+    <button class="fermer" type="button" data-fermer aria-label="Fermer">×</button>
+    <h2 id="da-titre"></h2>
+    <p class="meta" id="da-meta"></p>
+    <div id="da-corps"></div>
+  </div>
+</dialog>
+
+<!-- ======== Confirmation ======== -->
+<dialog id="dlg-confirmer" aria-labelledby="dc-titre">
+  <form method="dialog">
+    <h2 id="dc-titre"></h2>
+    <p class="intro" id="dc-texte" style="margin:10px 0 4px"></p>
+    <div class="pied"><span class="flex"></span><button class="btn discret" value="non">Annuler</button><button class="btn" value="oui" id="dc-ok">OK</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Quêtes Tarkov : suivi des quêtes d'Escape from Tarkov (PvE) pour Tuhiva et ses amis.
+   Données du jeu : GET api/jeu (tarkov.dev, rangées par jeu.py). Progression : GET api/data (tous les joueurs),
+   PUT api/progression (la sienne seulement).
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ENTETES = { 'Content-Type': 'application/json', 'X-Tarkov': '1' };
+const COULEURS = ['#0B6E66', '#C2552B', '#2f62b0', '#8A4FB3', '#B7791F', '#BE4A6E', '#3F7D5C', '#5B6B78'];
+const ARGENT = new Set(['5449016a4bdc2d6f028b456f', '5696686a4bdc2da3298b456a', '569668774bdc2da2298b4568']);
+const TYPES_RAID = new Set(['visit', 'mark', 'plantItem', 'plantQuestItem', 'findQuestItem', 'shoot', 'extract', 'useItem', 'experience']);
+const PARTOUT = new Set(['shoot', 'extract', 'experience']);
+// Cartes jumelles : une quête sur l'une compte aussi sur l'autre.
+const JUMELLES = { 'ground-zero-21': 'ground-zero', 'night-factory': 'factory', 'the-lab-dark': 'the-lab' };
+const CACHEES = new Set(['ground-zero-tutorial']);
+
+const state = {
+  mode: 'serveur', env: 'prod', connexion: 'local',
+  moi: null, joueurs: [], jeuEtat: null,
+  rev: 0, attente: [], envoi: null, horsligne: false,
+  vue: 'quetes', filtreQ: 'a', rechercheQ: '', rechercheO: '',
+  sources: { a: true, v: true, p: true, fir: true },
+  carte: null, avec: new Set(),
+};
+let J = null;            // données du jeu
+const Q = new Map();     // id → quête
+const SUITES = new Map();// id → quêtes qui la demandent
+
+/* ---------- utilitaires ---------- */
+function toast(texte, erreur) {
+  const t = $('#toast');
+  t.textContent = texte; t.classList.toggle('erreur', !!erreur); t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, erreur ? 6000 : 3200);
+}
+function confirmer(titre, texte, ok) {
+  const d = $('#dlg-confirmer');
+  $('#dc-titre').textContent = titre; $('#dc-texte').textContent = texte; $('#dc-ok').textContent = ok || 'OK';
+  d.returnValue = '';
+  d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'oui'), { once: true }));
+}
+const sansAccents = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const cleTexte = s => sansAccents(s).replace(/[«»"'’`.,:;!?()\[\]–—-]/g, ' ').replace(/\s+/g, ' ').trim();
+const pluriel = (n, un, plus) => n + ' ' + (n > 1 ? (plus || un + 's') : un);
+const objet = id => (J && J.objets[id]) || { n: id, e: '' };
+const nomCarte = id => (J && J.cartes[id] ? J.cartes[id].n : '');
+const marchand = id => (J && J.marchands[id]) || { n: '?', e: '' };
+function imgObjet(id, cls) {
+  const o = objet(id);
+  return o.ic ? `<img class="${cls || 'ico'}" src="${esc(o.ic)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="${cls || 'ico'}"></span>`;
+}
+function nomObjetCourt(id) { const o = objet(id); return o.n; }
+function couleurJoueur(j) { const i = state.joueurs.indexOf(j); return COULEURS[(i < 0 ? 0 : i) % COULEURS.length]; }
+function moi() { return state.joueurs.find(j => j.moi); }
+function progression() { return moi().data; }
+
+/* ---------- logique des quêtes ---------- */
+function etatQ(p, id) { const v = p.q[id]; return v ? v.e : ''; }
+function faction(p, q) { return !q.f || !p.faction || q.f === p.faction; }
+function prerequisOk(p, q) {
+  return (q.r || []).every(([id, st]) => {
+    const e = etatQ(p, id);
+    if (!Q.has(id)) return true;
+    if (st.includes('c') || st.includes('f')) return e === 't' || (Q.get(id).f && p.faction && Q.get(id).f !== p.faction);
+    return e === 'a' || e === 't';
+  });
+}
+function disponible(p, q) { return !etatQ(p, q.id) && faction(p, q) && prerequisOk(p, q); }
+function ancetres(id, vus = new Set()) {
+  const q = Q.get(id);
+  for (const [rid, st] of (q && q.r) || []) {
+    if (vus.has(rid) || !Q.has(rid)) continue;
+    if (!(st.includes('c') || st.includes('f'))) continue;
+    vus.add(rid); ancetres(rid, vus);
+  }
+  return vus;
+}
+function cible(o) { return o.n || 1; }
+function fait(p, q, o) { const v = p.q[q.id]; if (!v) return false; if (v.e === 't') return true; return ((v.o || {})[o.id] || 0) >= cible(o); }
+function etapesRestantes(p, q) { return q.o.filter(o => !o.op && !fait(p, q, o)); }
+function avancement(p, q) {
+  const obl = q.o.filter(o => !o.op);
+  return [obl.filter(o => fait(p, q, o)).length, obl.length];
+}
+function aVenir(p) {
+  // Quêtes disponibles maintenant, ou dès que les quêtes en cours seront finies.
+  const fictive = { ...p, q: { ...p.q } };
+  for (const [id, v] of Object.entries(p.q)) if (v.e === 'a') fictive.q[id] = { e: 't' };
+  return J.quetes.filter(q => !etatQ(p, q.id) && faction(p, q) && prerequisOk(fictive, q));
+}
+function marquer(p, id, e) {
+  // e = 'a' (en cours) ou 't' (terminée). Les quêtes d'avant sont notées terminées.
+  let n = 0;
+  for (const aid of ancetres(id)) {
+    const qa = Q.get(aid);
+    if (qa.f && p.faction && qa.f !== p.faction) continue;
+    if (etatQ(p, aid) !== 't') { p.q[aid] = { e: 't' }; n++; }
+  }
+  const avant = p.q[id] || {};
+  p.q[id] = e === 'a' ? { e: 'a', o: avant.o || {} } : { e: 't', d: aujourdhui() };
+  return n;
+}
+function aujourdhui() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+/* ---------- cartes ---------- */
+function groupeCarte(id) { const c = J.cartes[id]; if (!c) return id; const nn = JUMELLES[c.nn] || c.nn; return nn; }
+function idsDuGroupe(nn) { return Object.keys(J.cartes).filter(id => groupeCarte(id) === nn); }
+function carteDuGroupe(nn) { const ids = idsDuGroupe(nn); return ids.find(id => J.cartes[id].nn === nn) || ids[0]; }
+function surCarte(q, o, nn) {
+  const cs = o.c && o.c.length ? o.c : (q.c ? [q.c] : []);
+  return cs.some(c => groupeCarte(c) === nn);
+}
+function partout(q, o) { return !(o.c && o.c.length) && !q.c && PARTOUT.has(o.t); }
+
+/* =====================================================================
+   Serveur
+   ===================================================================== */
+async function lireTout() {
+  const r = await fetch('api/data', { cache: 'no-store', credentials: 'same-origin' });
+  if (r.status === 401) { const j = await r.json().catch(() => ({})); const e = new Error('connexion'); e.message401 = j.erreur; throw e; }
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+function normaliser(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { version: 1, niveau: Number.isInteger(d.niveau) ? d.niveau : 1, faction: ['BEAR', 'USEC'].includes(d.faction) ? d.faction : '',
+    q: d.q && typeof d.q === 'object' ? d.q : {}, pl: d.pl && typeof d.pl === 'object' ? d.pl : {}, st: d.st && typeof d.st === 'object' ? d.st : {} };
+}
+function prendre(j) {
+  state.env = j.env === 'prod' ? 'prod' : 'test';
+  state.connexion = j.connexion === 'appli' ? 'appli' : 'local';
+  state.moi = j.moi || {};
+  state.jeuEtat = j.jeu || null;
+  state.joueurs = (j.joueurs || []).map(x => ({ ...x, data: normaliser(x.data) }));
+  const m = moi();
+  if (m) { for (const fn of state.attente) fn(m.data); state.rev = m.rev; }
+  for (const id of [...state.avec]) if (!state.joueurs.some(x => x.id === id)) state.avec.delete(id);
+}
+async function chargerJeu() {
+  const r = await fetch('api/jeu', { credentials: 'same-origin' });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !Array.isArray(j.quetes)) throw new Error((j && j.erreur) || 'Les données du jeu ne sont pas disponibles.');
+  J = j;
+  Q.clear(); SUITES.clear();
+  for (const q of J.quetes) Q.set(q.id, q);
+  groupesCartes.utiles = null;
+  for (const q of J.quetes) for (const [rid] of q.r || []) { if (!SUITES.has(rid)) SUITES.set(rid, []); SUITES.get(rid).push(q.id); }
+}
+function modifier(fn) {
+  fn(progression());
+  state.attente.push(fn);
+  toutAfficher();
+  envoyer();
+}
+function envoyer() {
+  if (state.envoi) return state.envoi;
+  state.envoi = (async () => {
+    for (let essai = 0; essai < 6; essai++) {
+      const fns = state.attente;
+      if (!fns.length) break;
+      const nb = fns.length;
+      afficherSync('envoi');
+      let r;
+      try {
+        r = await fetch('api/progression', { method: 'PUT', credentials: 'same-origin', headers: ENTETES,
+          body: JSON.stringify({ rev: state.rev, data: progression() }) });
+      } catch { state.horsligne = true; afficherSync('horsligne'); return; }
+      if (r.status === 401) { ecranConnexion('Ta connexion a expiré : reconnecte-toi, puis refais ta dernière modification.'); return; }
+      if (r.status === 409) {
+        try { prendre(await lireTout()); toutAfficher(); } catch { state.horsligne = true; afficherSync('horsligne'); return; }
+        continue;
+      }
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        state.attente = [];
+        toast('Pas enregistré : ' + (j.erreur || 'erreur ' + r.status) + '. Je recharge.', true);
+        try { prendre(await lireTout()); toutAfficher(); } catch { /* rien */ }
+        afficherSync('ok');
+        return;
+      }
+      const j = await r.json();
+      state.rev = j.rev; moi().rev = j.rev;
+      state.attente = state.attente.slice(nb);
+      state.horsligne = false;
+      if (!state.attente.length) { afficherSync('ok'); break; }
+    }
+  })().finally(() => { state.envoi = null; });
+  return state.envoi;
+}
+window.addEventListener('online', () => { if (state.attente.length) envoyer(); });
+setInterval(() => { if (state.horsligne && state.attente.length) envoyer(); }, 30000);
+
+async function rafraichir() {
+  if (state.mode !== 'serveur' || document.hidden || document.querySelector('dialog[open]')) return;
+  if (state.attente.length || state.envoi) return;
+  try {
+    const j = await lireTout();
+    const avant = JSON.stringify(state.joueurs.map(x => [x.id, x.rev]));
+    prendre(j);
+    if (JSON.stringify(state.joueurs.map(x => [x.id, x.rev])) !== avant) toutAfficher();
+  } catch (e) { if (e.message === 'connexion') ecranConnexion(''); }
+}
+document.addEventListener('visibilitychange', rafraichir);
+setInterval(rafraichir, 60000);
+
+function afficherSync(etat) {
+  const n = $('#sync');
+  n.classList.toggle('alerte', etat === 'horsligne');
+  n.textContent = { ok: '', envoi: 'Enregistrement…', horsligne: 'Pas de connexion : pas encore enregistré' }[etat] || '';
+}
+
+/* =====================================================================
+   Affichage
+   ===================================================================== */
+function toutAfficher() {
+  if (!J || !moi()) return;
+  afficherHero();
+  if (state.vue === 'quetes') afficherQuetes();
+  if (state.vue === 'raid') afficherRaid();
+  if (state.vue === 'objets') afficherObjets();
+  if (state.vue === 'planque') afficherPlanque();
+  if (state.vue === 'equipe') afficherEquipe();
+  $('#pied-compte').hidden = state.connexion !== 'appli';
+  $('#pc-nom').textContent = state.moi && state.moi.nom ? 'Connecté : ' + state.moi.nom : '';
+}
+function afficherHero() {
+  const p = progression();
+  const qs = J.quetes.filter(q => faction(p, q));
+  const enCours = qs.filter(q => etatQ(p, q.id) === 'a').length;
+  const finies = qs.filter(q => etatQ(p, q.id) === 't').length;
+  $('#hero').hidden = state.vue !== 'quetes';
+  $('#h-num').textContent = pluriel(enCours, 'quête');
+  $('#h-label').textContent = 'En cours';
+  $('#h-alt').textContent = `Niveau ${p.niveau}` + (p.faction ? ' · ' + p.faction : '') + ' · ' + pluriel(qs.filter(q => disponible(p, q)).length, 'autre disponible', 'autres disponibles');
+  $('#h-fini').textContent = finies;
+  $('#h-total').textContent = qs.length;
+  $('#h-jauge i').style.width = (qs.length ? Math.round(100 * finies / qs.length) : 0) + '%';
+  $('#h-jauge').setAttribute('aria-label', `${finies} quêtes terminées sur ${qs.length}`);
+}
+
+/* ---------- Quêtes ---------- */
+function ligneQuete(q, p, avecMarchand) {
+  const e = etatQ(p, q.id);
+  const [f, t] = avancement(p, q);
+  const bits = [];
+  if (avecMarchand) bits.push(marchand(q.m).n);
+  if (q.c) bits.push(nomCarte(q.c));
+  if (q.lv > 1) bits.push('niv. ' + q.lv);
+  const trop = q.lv > p.niveau && !e;
+  const amis = state.joueurs.filter(x => !x.moi && etatQ(x.data, q.id) === 'a');
+  return `<li><button class="ligne" type="button" data-quete="${q.id}">
+    <span class="etat ${e || (disponible(p, q) ? 'd' : '')}"></span>
+    <span class="corps"><span class="t">${esc(q.n)}</span>${q.e && q.e !== q.n ? `<span class="en">${esc(q.e)}</span>` : ''}
+      <span class="s">${esc(bits.join(' · '))}${trop ? ' <span class="badge rouge">niveau trop bas</span>' : ''}${q.k ? ' <span class="badge">Kappa</span>' : ''}${amis.map(a => ` <span class="badge"><i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)}</span>`).join('')}</span></span>
+    ${e === 'a' ? `<span class="m">${f}/${t}</span>` : ''}</button></li>`;
+}
+function filtrerQuetes(p) {
+  const r = cleTexte(state.rechercheQ);
+  let qs = J.quetes.filter(q => faction(p, q));
+  if (r) return qs.filter(q => cleTexte(q.n).includes(r) || cleTexte(q.e).includes(r));
+  if (state.filtreQ === 'a') return qs.filter(q => etatQ(p, q.id) === 'a');
+  if (state.filtreQ === 't') return qs.filter(q => etatQ(p, q.id) === 't');
+  if (state.filtreQ === 'd') return qs.filter(q => disponible(p, q));
+  return qs;
+}
+function afficherQuetes() {
+  const p = progression();
+  const qs = J.quetes.filter(q => faction(p, q));
+  $('#n-a').textContent = qs.filter(q => etatQ(p, q.id) === 'a').length;
+  $('#n-d').textContent = qs.filter(q => disponible(p, q)).length;
+  $('#n-t').textContent = qs.filter(q => etatQ(p, q.id) === 't').length;
+  afficherResume(p);
+  const liste = filtrerQuetes(p);
+  if (!liste.length) {
+    const msg = state.rechercheQ ? 'Aucune quête ne correspond.' :
+      state.filtreQ === 'a' ? 'Aucune quête en cours. Touche « Ajouter mes quêtes en cours », ou ouvre l\'onglet « Disponibles ».' :
+      state.filtreQ === 't' ? 'Aucune quête terminée pour l\'instant.' : 'Aucune quête.';
+    $('#l-quetes').innerHTML = `<p class="vide" style="margin-top:12px">${esc(msg)}</p>`;
+    return;
+  }
+  const parMarchand = new Map();
+  for (const q of liste) { if (!parMarchand.has(q.m)) parMarchand.set(q.m, []); parMarchand.get(q.m).push(q); }
+  const ordre = Object.keys(J.marchands);
+  const groupes = [...parMarchand.entries()].sort((a, b) => ordre.indexOf(a[0]) - ordre.indexOf(b[0]));
+  $('#l-quetes').innerHTML = groupes.slice(0, 40).map(([mid, l]) => {
+    const m = marchand(mid);
+    l.sort((a, b) => (a.lv - b.lv) || a.n.localeCompare(b.n));
+    const vis = l.slice(0, 150);
+    return `<div class="groupe-titre">${m.img ? `<img src="${esc(m.img)}" alt="" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(m.n)} <small>${l.length}</small></span></div>
+      <ul class="liste">${vis.map(q => ligneQuete(q, p)).join('')}</ul>${l.length > vis.length ? `<p class="note-bas">… et ${l.length - vis.length} autres : affine la recherche.</p>` : ''}`;
+  }).join('');
+}
+
+function afficherResume(p) {
+  const actives = J.quetes.filter(q => etatQ(p, q.id) === 'a');
+  const z = $('#resume');
+  if (!actives.length) {
+    z.innerHTML = '<p class="intro" style="margin:0">Note d\'abord tes quêtes en cours : bouton « Ajouter mes quêtes en cours », ou touche une quête puis « Je l\'ai commencée ».</p>';
+    return;
+  }
+  const html = [];
+  // Quêtes prêtes à rendre
+  const pretes = actives.filter(q => q.o.some(o => !o.op) && !etapesRestantes(p, q).length);
+  for (const q of pretes) {
+    html.push(`<button class="res-ligne" type="button" data-quete="${q.id}"><span class="grand-chiffre">✓</span><span class="corps"><span class="t">${esc(q.n)} est prête</span><br><span class="s">Va la rendre à ${esc(marchand(q.m).n)}</span></span><span class="fl">›</span></button>`);
+  }
+  // Cartes où il y a le plus à faire
+  const parCarte = new Map();
+  for (const q of actives) for (const o of etapesRestantes(p, q)) {
+    if (!TYPES_RAID.has(o.t)) continue;
+    const cs = new Set((o.c && o.c.length ? o.c : (q.c ? [q.c] : [])).map(groupeCarte));
+    for (const nn of cs) {
+      if (CACHEES.has(nn)) continue;
+      if (!parCarte.has(nn)) parCarte.set(nn, { q: new Set(), n: 0 });
+      parCarte.get(nn).q.add(q.id); parCarte.get(nn).n++;
+    }
+  }
+  const cartes = [...parCarte.entries()].sort((a, b) => b[1].q.size - a[1].q.size || b[1].n - a[1].n);
+  for (const [nn, v] of cartes.slice(0, 6)) {
+    const id = carteDuGroupe(nn);
+    const noms = [...v.q].map(id => Q.get(id).n);
+    html.push(`<button class="res-ligne" type="button" data-raid="${esc(nn)}"><span class="grand-chiffre">${v.q.size}</span><span class="corps"><span class="t">${esc(nomCarte(id))}</span><br><span class="s">${esc(noms.slice(0, 3).join(', '))}${noms.length > 3 ? '…' : ''}</span></span><span class="fl">›</span></button>`);
+  }
+  // Objets à remettre
+  const besoins = calculerBesoins(p, { a: true, v: false, p: false, fir: false });
+  const nbObjets = besoins.filter(b => b.reste > 0).length;
+  if (nbObjets) {
+    const fir = besoins.filter(b => b.reste > 0 && b.fir).length;
+    html.push(`<button class="res-ligne" type="button" data-aller="objets"><span class="grand-chiffre">${nbObjets}</span><span class="corps"><span class="t">${pluriel(nbObjets, 'objet')} à trouver pour tes quêtes</span><br><span class="s">${fir ? `dont ${fir} « trouvés en raid »` : 'à acheter ou trouver'}</span></span><span class="fl">›</span></button>`);
+  }
+  // Ailleurs (pas liées à une carte)
+  const ailleurs = actives.filter(q => etapesRestantes(p, q).some(o => !TYPES_RAID.has(o.t) && !['giveItem', 'findItem'].includes(o.t)));
+  if (ailleurs.length) {
+    html.push(`<div class="res-ligne" style="cursor:default"><span class="grand-chiffre">${ailleurs.length}</span><span class="corps"><span class="t">Hors raid</span><br><span class="s">${esc(ailleurs.slice(0, 3).map(q => q.n).join(', '))}${ailleurs.length > 3 ? '…' : ''} (niveau, compétence, marchand…)</span></span></div>`);
+  }
+  z.innerHTML = html.join('') || '<p class="intro" style="margin:0">Rien de particulier : coche les étapes au fur et à mesure.</p>';
+}
+
+/* ---------- Une quête ---------- */
+function htmlEtape(q, o, p, lecture) {
+  const v = (p.q[q.id] || {});
+  const n = ((v.o || {})[o.id]) || 0;
+  const ok = fait(p, q, o);
+  const ids = [...(o.i || [])];
+  if (o.mk && !ids.includes(o.mk)) ids.unshift(o.mk);
+  const objets = ids.slice(0, 8).map(id => `<span class="objet-mini">${imgObjet(id, '')}<span>${esc(nomObjetCourt(id))}</span></span>`).join('');
+  const qi = o.q && J.objetsQuete[o.q] ? `<span class="objet-mini">${J.objetsQuete[o.q].ic ? `<img src="${esc(J.objetsQuete[o.q].ic)}" alt="">` : ''}<span>${esc(J.objetsQuete[o.q].n)}</span></span>` : '';
+  const plus = [];
+  if (o.fir) plus.push('<span class="badge fir">trouvé en raid</span>');
+  if (o.op) plus.push('<span class="badge">facultatif</span>');
+  if (ids.length > 8) plus.push(`<span class="badge">+ ${ids.length - 8} autres possibles</span>`);
+  if (o.ni) plus.push(`<span class="badge">un objet parmi ${o.ni}</span>`);
+  for (const g of o.k || []) plus.push(`<span class="badge att">clé : ${esc(g.map(nomObjetCourt).join(' ou '))}</span>`);
+  let geste = '';
+  const actif = !lecture && etatQ(p, q.id) === 'a';
+  if (actif && cible(o) > 1) {
+    geste = `<div class="compteur" data-etape="${o.id}" data-max="${cible(o)}"><button type="button" data-d="-1" aria-label="Moins un">−</button><output>${n}/${cible(o)}</output><button type="button" data-d="1" aria-label="Plus un">+</button></div>`;
+  } else if (actif) {
+    geste = `<input type="checkbox" class="coche" data-etape="${o.id}" ${ok ? 'checked' : ''} aria-label="Étape faite">`;
+  } else if (cible(o) > 1 && etatQ(p, q.id) === 'a') {
+    geste = `<span class="m num">${n}/${cible(o)}</span>`;
+  }
+  return `<li class="${ok ? 'fait' : ''}">${geste}<div class="corps"><div class="d">${esc(o.d)}${o.n > 1 && !actif ? ` <b>(×${o.n})</b>` : ''}</div>${o.de && o.de !== o.d ? `<div class="de">${esc(o.de)}</div>` : ''}
+    ${plus.length ? `<div>${plus.join('')}</div>` : ''}${objets || qi ? `<div class="objets-mini">${qi}${objets}</div>` : ''}</div></li>`;
+}
+function ouvrirQuete(id) {
+  const q = Q.get(id);
+  if (!q) return;
+  $('#dlg-quete').dataset.id = id;
+  afficherQuete();
+  if (!$('#dlg-quete').open) $('#dlg-quete').showModal();
+}
+function afficherQuete() {
+  const id = $('#dlg-quete').dataset.id;
+  const q = Q.get(id), p = progression();
+  if (!q) return;
+  const e = etatQ(p, id);
+  $('#dq-titre').textContent = q.n;
+  $('#dq-en').textContent = q.e && q.e !== q.n ? q.e : '';
+  const meta = [marchand(q.m).n];
+  if (q.c) meta.push(nomCarte(q.c));
+  meta.push('niveau ' + (q.lv || 1) + ' minimum');
+  if (q.f) meta.push(q.f + ' seulement');
+  $('#dq-meta').innerHTML = esc(meta.join(' · ')) + (q.k ? ' <span class="badge">Kappa</span>' : '') + (q.lk ? ' <span class="badge">Lightkeeper</span>' : '') +
+    ' ' + (e === 'a' ? '<span class="badge att">en cours</span>' : e === 't' ? '<span class="badge ok">terminée</span>' : disponible(p, q) ? '<span class="badge">disponible</span>' : '<span class="badge rouge">pas encore débloquée</span>');
+  const corps = [];
+  corps.push(`<ul class="etapes">${q.o.map(o => htmlEtape(q, o, p)).join('')}</ul>`);
+  const cles = (q.cl || []).filter(([, ks]) => ks.length);
+  if (cles.length) corps.push(`<h3 style="font:600 17px var(--cond);margin:14px 0 4px">Clés utiles</h3><div class="objets-mini">${cles.flatMap(([c, ks]) => ks.map(k => `<span class="objet-mini">${imgObjet(k, '')}<span>${esc(nomObjetCourt(k))}${c ? ' (' + esc(nomCarte(c)) + ')' : ''}</span></span>`)).join('')}</div>`);
+  const avant = (q.r || []).filter(([rid]) => Q.has(rid)).map(([rid]) => `<button class="lien" type="button" data-quete="${rid}">${esc(Q.get(rid).n)}</button>`);
+  if (avant.length) corps.push(`<p class="meta" style="margin-top:12px">Vient après : ${avant.join(', ')}</p>`);
+  const apres = (SUITES.get(id) || []).filter(sid => faction(p, Q.get(sid))).map(sid => `<button class="lien" type="button" data-quete="${sid}">${esc(Q.get(sid).n)}</button>`);
+  if (apres.length) corps.push(`<p class="meta">Débloque : ${apres.join(', ')}</p>`);
+  const amis = state.joueurs.filter(x => !x.moi && etatQ(x.data, id));
+  if (amis.length) corps.push(`<p class="meta">${amis.map(a => `<i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)} : ${etatQ(a.data, id) === 'a' ? 'en cours (' + avancement(a.data, q).join('/') + ')' : 'terminée'}`).join(' · ')}</p>`);
+  if (q.w) corps.push(`<p class="meta"><a href="${esc(q.w)}" target="_blank" rel="noopener">Voir la quête sur le wiki (en anglais)</a></p>`);
+  $('#dq-corps').innerHTML = corps.join('');
+  const b = [];
+  if (!e) {
+    b.push('<button class="btn" type="button" data-geste="a">Je l\'ai commencée</button>');
+    b.push('<button class="btn sec" type="button" data-geste="t">Déjà terminée</button>');
+  } else if (e === 'a') {
+    b.push('<button class="btn" type="button" data-geste="t">Quête terminée</button>');
+    b.push('<span class="flex"></span><button class="btn danger" type="button" data-geste="x">Retirer de mes quêtes</button>');
+  } else {
+    b.push('<button class="btn sec" type="button" data-geste="a">Remettre en cours</button>');
+    b.push('<span class="flex"></span><button class="btn danger" type="button" data-geste="x">Pas faite finalement</button>');
+  }
+  $('#dq-pied').innerHTML = b.join('');
+}
+$('#dlg-quete').addEventListener('click', e => {
+  const id = $('#dlg-quete').dataset.id;
+  const lien = e.target.closest('[data-quete]');
+  if (lien) { ouvrirQuete(lien.dataset.quete); return; }
+  const g = e.target.closest('[data-geste]');
+  if (g) {
+    const geste = g.dataset.geste;
+    let n = 0;
+    modifier(p => {
+      if (geste === 'x') delete p.q[id];
+      else n = marquer(p, id, geste);
+    });
+    if (n) toast(`${pluriel(n, 'quête précédente notée terminée', 'quêtes précédentes notées terminées')}.`);
+    else if (geste === 't') toast('Bravo, quête terminée !');
+    afficherQuete();
+    return;
+  }
+  const c = e.target.closest('.compteur button');
+  if (c) {
+    const box = c.closest('.compteur');
+    const oid = box.dataset.etape, max = +box.dataset.max, d = +c.dataset.d;
+    modifier(p => {
+      const v = p.q[id]; if (!v || v.e !== 'a') return;
+      v.o = v.o || {};
+      v.o[oid] = Math.max(0, Math.min(max, (v.o[oid] || 0) + d));
+    });
+    afficherQuete();
+  }
+});
+$('#dlg-quete').addEventListener('change', e => {
+  const c = e.target.closest('.coche');
+  if (!c) return;
+  const id = $('#dlg-quete').dataset.id, oid = c.dataset.etape, oui = c.checked;
+  modifier(p => { const v = p.q[id]; if (!v || v.e !== 'a') return; v.o = v.o || {}; v.o[oid] = oui ? 1 : 0; });
+  afficherQuete();
+  const q = Q.get(id);
+  if (oui && !etapesRestantes(progression(), q).length) toast(`Tout est fait : va rendre la quête à ${marchand(q.m).n}.`);
+});
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fermer]');
+  if (f) { f.closest('dialog').close(); return; }
+  if (e.target.closest('dialog')) return;
+  const q = e.target.closest('[data-quete]');
+  if (q) { ouvrirQuete(q.dataset.quete); return; }
+  const r = e.target.closest('[data-raid]');
+  if (r) { state.carte = r.dataset.raid; location.hash = '#raid'; return; }
+  const a = e.target.closest('[data-aller]');
+  if (a) { location.hash = '#' + a.dataset.aller; }
+});
+for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+$$('input[name="filtre-q"]').forEach(r => r.addEventListener('change', () => { state.filtreQ = r.value; afficherQuetes(); }));
+$('#q-recherche').addEventListener('input', e => { state.rechercheQ = e.target.value; afficherQuetes(); });
+
+/* ---------- Ajouter ses quêtes en cours (liste collée) ---------- */
+function chercherQuete(ligne, p) {
+  const k = cleTexte(ligne.replace(/^[\s\-*•\d.)]+/, ''));
+  if (k.length < 3) return null;
+  const qs = J.quetes.filter(q => faction(p, q));
+  return qs.find(q => cleTexte(q.n) === k || cleTexte(q.e) === k) ||
+    qs.find(q => cleTexte(q.n).startsWith(k) || cleTexte(q.e).startsWith(k)) ||
+    (k.length >= 5 ? qs.find(q => cleTexte(q.n).includes(k) || cleTexte(q.e).includes(k)) : null) || null;
+}
+function lireImport() {
+  const p = progression();
+  const lignes = $('#di-texte').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 80);
+  const res = lignes.map(l => ({ l, q: chercherQuete(l, p) }));
+  $('#di-res').innerHTML = res.map((r, i) => r.q
+    ? `<li><input type="checkbox" class="coche" data-i="${i}" ${etatQ(p, r.q.id) === 'a' ? 'disabled' : 'checked'}><span><b>${esc(r.q.n)}</b>${r.q.e !== r.q.n ? ` <span class="lu">(${esc(r.q.e)})</span>` : ''}<br><span class="lu">${esc(marchand(r.q.m).n)}${etatQ(p, r.q.id) === 'a' ? ' · déjà en cours' : ''}${cleTexte(r.l) !== cleTexte(r.q.n) && cleTexte(r.l) !== cleTexte(r.q.e) ? ' · lu : « ' + esc(r.l) + ' »' : ''}</span></span></li>`
+    : `<li><span class="rate">Pas trouvée : « ${esc(r.l)} »</span></li>`).join('');
+  lireImport.res = res;
+  majBoutonImport();
+}
+function majBoutonImport() {
+  const n = $$('#di-res .coche:checked:not(:disabled)').length;
+  $('#di-ok').disabled = !n;
+  $('#di-ok').textContent = n ? `Ajouter ${pluriel(n, 'quête')}` : 'Ajouter';
+}
+$('#b-import').addEventListener('click', () => { $('#di-texte').value = ''; $('#di-res').innerHTML = ''; majBoutonImport(); $('#dlg-import').showModal(); });
+$('#di-texte').addEventListener('input', lireImport);
+$('#di-res').addEventListener('change', majBoutonImport);
+$('#di-ok').addEventListener('click', () => {
+  const ids = $$('#di-res .coche:checked:not(:disabled)').map(c => lireImport.res[+c.dataset.i].q.id);
+  let avant = 0;
+  modifier(p => { avant = 0; for (const id of ids) avant += marquer(p, id, 'a'); });
+  $('#dlg-import').close();
+  state.filtreQ = 'a'; $('input[name="filtre-q"][value="a"]').checked = true;
+  afficherQuetes();
+  toast(`${pluriel(ids.length, 'quête ajoutée', 'quêtes ajoutées')}` + (avant ? `, ${pluriel(avant, 'quête précédente notée terminée', 'quêtes précédentes notées terminées')}.` : '.'));
+});
+
+/* ---------- Besoins en objets ---------- */
+function calculerBesoins(p, src) {
+  const besoins = new Map();   // clé → {id, total, fir, sources[], choix?}
+  const ajouter = (cle, id, n, fir, source, choix) => {
+    if (!besoins.has(cle)) besoins.set(cle, { cle, id, total: 0, fir: false, sources: [], choix, urgent: false });
+    const b = besoins.get(cle);
+    b.total += n; b.fir = b.fir || !!fir; b.sources.push([source, n]);
+    if (urgent) b.urgent = true;
+  };
+  let urgent = false;
+  const quetes = [];
+  if (src.a) for (const q of J.quetes) if (etatQ(p, q.id) === 'a') quetes.push([q, true]);
+  if (src.v) for (const q of aVenir(p)) quetes.push([q, false]);
+  for (const [q, enCours] of quetes) {
+    const v = p.q[q.id] || {};
+    const remises = new Set(q.o.filter(o => o.t === 'giveItem').map(o => (o.i || []).join()));
+    for (const o of q.o) {
+      if (!['giveItem', 'findItem'].includes(o.t) || o.op) continue;
+      if (o.t === 'findItem' && remises.has((o.i || []).join())) continue;   // « trouver » puis « remettre » : compté une fois
+      if (!o.i || !o.i.length) continue;
+      const deja = enCours ? ((v.o || {})[o.id] || 0) : 0;
+      const n = Math.max(0, cible(o) - deja);
+      if (!n) continue;
+      const src = (enCours ? '' : 'à venir · ') + q.n;
+      urgent = enCours;
+      if (o.i.length === 1) ajouter(o.i[0], o.i[0], n, o.fir, src);
+      else ajouter('choix:' + o.id, o.i[0], n, o.fir, src, o.i);
+    }
+  }
+  urgent = false;
+  if (src.p) {
+    for (const s of J.planque) {
+      const niv = p.pl[s.id] || 0;
+      const suivant = s.nv.find(l => l.l === niv + 1);
+      if (!suivant) continue;
+      for (const [id, n, fir] of suivant.it) {
+        if (ARGENT.has(id)) continue;
+        ajouter(id, id, n, fir, `Planque : ${s.n} niv. ${suivant.l}`);
+      }
+    }
+  }
+  const r = [...besoins.values()];
+  for (const b of r) b.reste = b.choix ? b.total : Math.max(0, b.total - (p.st[b.id] || 0));
+  return src.fir ? r.filter(b => b.fir) : r;
+}
+function afficherObjets() {
+  const p = progression();
+  for (const b of $$('#o-sources .puce-f')) b.setAttribute('aria-pressed', String(!!state.sources[b.dataset.src]));
+  let besoins = calculerBesoins(p, state.sources);
+  const r = cleTexte(state.rechercheO);
+  if (r) besoins = besoins.filter(b => (b.choix || [b.id]).some(id => cleTexte(objet(id).n).includes(r) || cleTexte(objet(id).e).includes(r)));
+  besoins.sort((a, b) => (b.reste > 0) - (a.reste > 0) || (b.urgent - a.urgent) || (!!a.choix - !!b.choix) || objet(a.id).n.localeCompare(objet(b.id).n));
+  if (!besoins.length) {
+    $('#l-objets').innerHTML = `<p class="vide">${state.rechercheO ? 'Aucun objet ne correspond.' : 'Rien à garder pour l\'instant avec ces choix. Note tes quêtes en cours et le niveau de ta planque.'}</p>`;
+    return;
+  }
+  const restants = besoins.filter(b => b.reste > 0).length;
+  $('#l-objets').innerHTML = `<p class="note-bas" style="margin:4px 4px 8px">${pluriel(restants, 'objet')} encore à trouver, ${pluriel(besoins.length - restants, 'déjà réuni', 'déjà réunis')}.</p>
+    <ul class="liste">${besoins.slice(0, 400).map(b => {
+      const o = objet(b.id);
+      const srcs = b.sources.map(([s, n]) => esc(s) + (n > 1 ? ` (${n})` : '')).join(' · ');
+      if (b.choix) {
+        return `<li><div class="ligne fixe">${imgObjet(b.id)}<span class="corps"><span class="t">Un de ces objets ×${b.total}</span>
+          <span class="s">${esc(b.choix.slice(0, 6).map(nomObjetCourt).join(', '))}${b.choix.length > 6 ? '…' : ''}</span>
+          <span class="s">${b.fir ? '<span class="badge fir">trouvé en raid</span>' : ''}${srcs}</span></span></div></li>`;
+      }
+      const a = p.st[b.id] || 0;
+      return `<li><div class="ligne fixe" style="align-items:flex-start">${imgObjet(b.id)}<span class="corps"><span class="t">${esc(o.n)}</span>${o.e && o.e !== o.n ? `<span class="en">${esc(o.e)}</span>` : ''}
+        <span class="s">${b.urgent ? '<span class="badge att">quête en cours</span>' : ''}${b.fir ? '<span class="badge fir">trouvé en raid</span>' : ''}${srcs}</span>
+        <span class="rang-objet"><span>${b.reste ? `Il en manque <b>${b.reste}</b> sur ${b.total}` : '<span class="badge ok">tu as tout</span>'}</span>
+        <span class="compteur" data-objet="${b.id}"><button type="button" data-d="-1" aria-label="J'en ai un de moins">−</button><output>${a}/${b.total}</output><button type="button" data-d="1" aria-label="J'en ai un de plus">+</button></span></span></span></div></li>`;
+    }).join('')}</ul>${besoins.length > 400 ? '<p class="note-bas">Liste coupée : utilise la recherche.</p>' : ''}`;
+}
+$('#o-sources').addEventListener('click', e => {
+  const b = e.target.closest('.puce-f'); if (!b) return;
+  state.sources[b.dataset.src] = !state.sources[b.dataset.src];
+  afficherObjets();
+});
+$('#o-recherche').addEventListener('input', e => { state.rechercheO = e.target.value; afficherObjets(); });
+$('#l-objets').addEventListener('click', e => {
+  const c = e.target.closest('.compteur button'); if (!c) return;
+  const id = c.closest('.compteur').dataset.objet, d = +c.dataset.d;
+  modifier(p => { p.st[id] = Math.max(0, (p.st[id] || 0) + d); if (!p.st[id]) delete p.st[id]; });
+});
+
+/* ---------- Planque ---------- */
+function afficherPlanque() {
+  const p = progression();
+  $('#l-planque').innerHTML = J.planque.map(s => {
+    const niv = p.pl[s.id] || 0, max = Math.max(...s.nv.map(l => l.l));
+    const suivant = s.nv.find(l => l.l === niv + 1);
+    let detail = '<p class="note-bas" style="margin:6px 0 0">Niveau maximum atteint.</p>';
+    if (suivant) {
+      const conditions = suivant.st.map(([sid, l]) => { const x = J.planque.find(y => y.id === sid); const ok = (p.pl[sid] || 0) >= l; return `<span class="badge ${ok ? 'ok' : 'rouge'}">${esc(x ? x.n : '?')} niv. ${l}</span>`; }).join('');
+      detail = `<p class="meta" style="margin:8px 0 4px">Pour le niveau ${suivant.l} :</p>${conditions ? `<div>${conditions}</div>` : ''}
+        <div class="objets-mini">${suivant.it.map(([id, n, fir]) => `<span class="objet-mini">${imgObjet(id, '')}<span>${ARGENT.has(id) ? n.toLocaleString('fr-FR') : n + ' ×'} ${esc(nomObjetCourt(id))}${fir ? ' <span class="badge fir">FIR</span>' : ''}</span></span>`).join('') || '<span class="meta">aucun objet</span>'}</div>`;
+    }
+    return `<div class="bloc"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(s.n)}</h2>${s.e !== s.n ? `<div class="en" style="font-size:13.5px;color:var(--ink-3);font-style:italic">${esc(s.e)}</div>` : ''}</div>
+      <div class="compteur" data-station="${s.id}" data-max="${max}"><button type="button" data-d="-1" aria-label="Niveau moins un">−</button><output>niv. ${niv}</output><button type="button" data-d="1" aria-label="Niveau plus un">+</button></div></div>${detail}</div>`;
+  }).join('');
+}
+$('#l-planque').addEventListener('click', e => {
+  const c = e.target.closest('.compteur button'); if (!c) return;
+  const box = c.closest('.compteur'), id = box.dataset.station, max = +box.dataset.max, d = +c.dataset.d;
+  modifier(p => { p.pl[id] = Math.max(0, Math.min(max, (p.pl[id] || 0) + d)); if (!p.pl[id]) delete p.pl[id]; });
+});
+
+/* ---------- Équipe ---------- */
+function afficherEquipe() {
+  const m = moi(), p = m.data;
+  $('#p-avatar').textContent = (m.nom || '?').slice(0, 1).toUpperCase();
+  $('#p-avatar').style.setProperty('--c', couleurJoueur(m));
+  $('#p-nom').textContent = m.nom;
+  const nA = Object.values(p.q).filter(v => v.e === 'a').length, nT = Object.values(p.q).filter(v => v.e === 't').length;
+  $('#p-stats').textContent = `${pluriel(nA, 'quête')} en cours · ${pluriel(nT, 'terminée')}`;
+  $('#p-niveau output').textContent = p.niveau;
+  for (const r of $$('input[name="faction"]')) r.checked = r.value === p.faction;
+  const amis = state.joueurs.filter(x => !x.moi);
+  $('#l-amis').innerHTML = amis.length ? `<ul class="liste">${amis.map(a => {
+    const aA = J.quetes.filter(q => etatQ(a.data, q.id) === 'a');
+    const commun = aA.filter(q => etatQ(p, q.id) === 'a').length;
+    return `<li><button class="ligne" type="button" data-ami="${a.id}"><span class="avatar" style="--c:${couleurJoueur(a)}">${esc((a.nom || '?').slice(0, 1).toUpperCase())}</span>
+      <span class="corps"><span class="t">${esc(a.nom)}</span><span class="s">Niveau ${a.data.niveau}${a.data.faction ? ' · ' + a.data.faction : ''} · ${pluriel(aA.length, 'quête')} en cours${commun ? ` · <b>${commun} en commun avec toi</b>` : ''}</span></span><span class="fl">›</span></button></li>`;
+  }).join('')}</ul>` : '<p class="vide">Personne d\'autre pour l\'instant.</p>';
+  const je = state.jeuEtat || {};
+  const date = je.maj ? new Date(je.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#d-etat').textContent = (date ? `Données relues le ${date}. Elles sont relues toutes seules deux fois par jour.` : 'Pas encore de données.') +
+    (je.etat === 'erreur' ? ' Dernier essai raté : ' + je.message : je.etat === 'encours' ? ' Relecture en cours…' : '');
+  $('#d-actions').hidden = !(state.moi && state.moi.admin);
+}
+$('#p-niveau').addEventListener('click', e => {
+  const c = e.target.closest('button'); if (!c) return;
+  modifier(p => { p.niveau = Math.max(1, Math.min(100, p.niveau + +c.dataset.d)); });
+});
+$$('input[name="faction"]').forEach(r => r.addEventListener('change', () => modifier(p => { p.faction = r.value; })));
+$('#l-amis').addEventListener('click', e => {
+  const b = e.target.closest('[data-ami]'); if (!b) return;
+  const a = state.joueurs.find(x => x.id === b.dataset.ami); if (!a) return;
+  const aA = J.quetes.filter(q => etatQ(a.data, q.id) === 'a');
+  $('#da-titre').textContent = a.nom;
+  $('#da-meta').textContent = `Niveau ${a.data.niveau}${a.data.faction ? ' · ' + a.data.faction : ''}` + (a.maj ? ' · mis à jour le ' + new Date(a.maj).toLocaleDateString('fr-FR') : '');
+  $('#da-corps').innerHTML = aA.length ? aA.map(q => `<div class="bloc" style="background:var(--bg);margin-top:10px"><b>${esc(q.n)}</b>${etatQ(progression(), q.id) === 'a' ? ' <span class="badge ok">toi aussi</span>' : ''}<div class="en" style="font-size:13.5px;color:var(--ink-3);font-style:italic">${esc(q.e)} · ${esc(marchand(q.m).n)}</div>
+    <ul class="etapes">${q.o.map(o => htmlEtape(q, o, a.data, true)).join('')}</ul></div>`).join('') : '<p class="vide">Aucune quête en cours.</p>';
+  $('#dlg-ami').showModal();
+});
+$('#b-maj-jeu').addEventListener('click', async () => {
+  try {
+    const r = await fetch('api/admin/jeu', { method: 'POST', credentials: 'same-origin', headers: ENTETES, body: '{}' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erreur || 'erreur');
+    state.jeuEtat = j; afficherEquipe();
+    toast('Relecture lancée : recharge la page dans une minute.');
+  } catch (x) { toast(x.message, true); }
+});
+
+/* ---------- Raid ---------- */
+function groupesCartes() {
+  if (!groupesCartes.utiles) {
+    groupesCartes.utiles = new Set();
+    for (const q of J.quetes) { if (q.c) groupesCartes.utiles.add(groupeCarte(q.c)); for (const o of q.o) for (const c of o.c || []) groupesCartes.utiles.add(groupeCarte(c)); }
+  }
+  const vus = new Set(), r = [];
+  for (const [id, c] of Object.entries(J.cartes)) {
+    const nn = groupeCarte(id);
+    if (CACHEES.has(nn) || vus.has(nn) || !groupesCartes.utiles.has(nn)) continue;
+    vus.add(nn); r.push(nn);
+  }
+  return r;
+}
+function participants() { return state.joueurs.filter(j => j.moi || state.avec.has(j.id)); }
+function preparerRaid(nn) {
+  const entrees = [], ailleurs = [];
+  let num = 0;
+  for (const j of participants()) {
+    for (const q of J.quetes) {
+      if (etatQ(j.data, q.id) !== 'a') continue;
+      const ici = [], part = [];
+      for (const o of q.o) {
+        if (!TYPES_RAID.has(o.t) || fait(j.data, q, o)) continue;
+        if (surCarte(q, o, nn)) ici.push(o);
+        else if (partout(q, o)) part.push(o);
+      }
+      if (ici.length) entrees.push({ j, q, o: ici, num: ++num });
+      if (part.length) ailleurs.push({ j, q, o: part });
+    }
+  }
+  return { entrees, ailleurs };
+}
+function aEmporter(entrees, nn) {
+  const items = new Map(), cles = new Map(), notes = [];
+  const ajouter = (cle, ids, n, fir, pour) => {
+    if (!items.has(cle)) items.set(cle, { ids, n: 0, fir: false, pour: new Set() });
+    const x = items.get(cle); x.n += n; x.fir = x.fir || !!fir; x.pour.add(pour);
+  };
+  const ids = idsDuGroupe(nn);
+  for (const { j, q, o } of entrees) {
+    const v = (j.data.q[q.id] || {}).o || {};
+    for (const ob of o) {
+      const reste = Math.max(1, cible(ob) - (v[ob.id] || 0));
+      if (ob.t === 'mark' && ob.mk) ajouter(ob.mk, [ob.mk], reste, false, q.n);
+      if ((ob.t === 'plantItem' || ob.t === 'useItem') && ob.i && ob.i.length) ajouter(ob.i.join(), ob.i, reste, ob.fir, q.n);
+      if (ob.t === 'plantQuestItem') notes.push(`${q.n} : l'objet à déposer est donné par ${marchand(q.m).n} au début de la quête.`);
+      for (const g of ob.k || []) cles.set(g.join(), { ids: g, pour: q.n });
+    }
+    for (const [c, ks] of q.cl || []) if (!c || ids.includes(c)) for (const k of ks) if (![...cles.values()].some(x => x.ids.includes(k))) cles.set(k, { ids: [k], pour: q.n });
+  }
+  return { items: [...items.values()], cles: [...cles.values()], notes };
+}
+function afficherRaid() {
+  const p = progression();
+  const groupes = groupesCartes();
+  const compte = nn => preparerRaid(nn).entrees.length;
+  const stats = groupes.map(nn => [nn, compte(nn)]);
+  if (!state.carte || !groupes.includes(state.carte)) {
+    const meilleur = [...stats].sort((a, b) => b[1] - a[1])[0];
+    state.carte = meilleur && meilleur[1] ? meilleur[0] : (groupes.includes('customs') ? 'customs' : groupes[0]);
+  }
+  stats.sort((a, b) => (b[1] > 0) - (a[1] > 0) || nomCarte(carteDuGroupe(a[0])).localeCompare(nomCarte(carteDuGroupe(b[0]))));
+  $('#r-cartes').innerHTML = stats.map(([nn, n]) => `<button class="puce-f" type="button" data-carte="${esc(nn)}" aria-pressed="${nn === state.carte}">${esc(nomCarte(carteDuGroupe(nn)))}${n ? ` <small>${n}</small>` : ''}</button>`).join('');
+  const amis = state.joueurs.filter(j => !j.moi);
+  $('#r-joueurs').hidden = !amis.length;
+  $('#r-joueurs').innerHTML = amis.length ? `<span class="meta" style="align-self:center;flex:none">Avec :</span>` + amis.map(a => `<button class="puce-f" type="button" data-avec="${a.id}" aria-pressed="${state.avec.has(a.id)}"><i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)}</button>`).join('') : '';
+  const nn = state.carte;
+  const { entrees, ailleurs } = preparerRaid(nn);
+  const emp = aEmporter(entrees, nn);
+  const plusieurs = participants().length > 1;
+  const html = [];
+  const cid = carteDuGroupe(nn), c = J.cartes[cid];
+  html.push(`<div class="bloc"><h2>${esc(c.n)}${c.e !== c.n ? ` <span style="font:italic 400 15px var(--txt);color:var(--ink-3)">${esc(c.e)}</span>` : ''}</h2>
+    <p class="intro" style="margin:0">${entrees.length ? `${pluriel(entrees.length, 'quête')} à avancer sur cette carte${plusieurs ? ' pour vous ' + participants().length : ''}.` : 'Aucune quête en cours à avancer ici.'}</p></div>`);
+  if (emp.items.length || emp.cles.length || emp.notes.length) {
+    html.push(`<div class="bloc"><h2>À emporter</h2><ul class="etapes">${emp.items.map(x => `<li>${imgObjet(x.ids[0], 'ico p')}<div class="corps"><div class="d"><b>${x.n} ×</b> ${esc(x.ids.length > 1 ? 'un de : ' + x.ids.slice(0, 4).map(nomObjetCourt).join(', ') : nomObjetCourt(x.ids[0]))}${x.fir ? ' <span class="badge fir">trouvé en raid</span>' : ''}</div><div class="de">${esc([...x.pour].join(', '))}</div></div></li>`).join('')}
+      ${emp.cles.map(x => `<li>${imgObjet(x.ids[0], 'ico p')}<div class="corps"><div class="d"><span class="badge att">clé</span> ${esc(x.ids.map(nomObjetCourt).join(' ou '))}</div><div class="de">${esc(x.pour)}</div></div></li>`).join('')}
+      ${emp.notes.map(t => `<li><div class="corps"><div class="d">${esc(t)}</div></div></li>`).join('')}</ul></div>`);
+  }
+  if (entrees.length) {
+    html.push(`<h3 class="sous-titre">Quêtes à avancer</h3>`);
+    for (const { j, q, o, num } of entrees) {
+      html.push(`<div class="bloc" style="margin-top:10px"><div style="display:flex;gap:10px;align-items:flex-start"><span class="num-pt" style="--c:${couleurJoueur(j)}">${num}</span>
+        <div style="flex:1;min-width:0"><button class="lien" type="button" data-quete="${q.id}" style="font-size:17px;text-decoration:none;color:var(--ink);padding:0;text-align:left">${esc(q.n)}</button>
+        <div style="font-size:13.5px;color:var(--ink-3);font-style:italic">${esc(q.e)} · ${esc(marchand(q.m).n)}${plusieurs ? ` · <i class="joueur-pt" style="--c:${couleurJoueur(j)}"></i>${esc(j.nom)}` : ''}</div></div></div>
+        <ul class="etapes">${o.map(ob => htmlEtapeRaid(j, q, ob)).join('')}</ul></div>`);
+    }
+  }
+  if (ailleurs.length) {
+    html.push(`<h3 class="sous-titre">Sur n'importe quelle carte</h3><div class="bloc" style="margin-top:0"><ul class="etapes">${ailleurs.map(({ j, q, o }) => o.map(ob => `<li><div class="corps"><div class="d">${esc(ob.d)}${ob.n > 1 ? ` <b>(${((j.data.q[q.id] || {}).o || {})[ob.id] || 0}/${ob.n})</b>` : ''}</div><div class="de">${esc(q.n)}${plusieurs ? ' · ' + esc(j.nom) : ''}</div></div></li>`).join('')).join('')}</ul></div>`);
+  }
+  const fir = calculerBesoins(p, { a: true, v: false, p: false, fir: true }).filter(b => b.reste > 0);
+  if (fir.length) html.push(`<button class="res-ligne bloc" type="button" data-aller="objets" style="margin-top:14px;padding:14px 16px;background:var(--surface);border-radius:18px"><span class="grand-chiffre">${fir.length}</span><span class="corps"><span class="t">Objets « trouvés en raid » à garder</span><br><span class="s">${esc(fir.slice(0, 4).map(b => objet(b.id).n).join(', '))}${fir.length > 4 ? '…' : ''}</span></span><span class="fl">›</span></button>`);
+  $('#r-liste').innerHTML = html.join('');
+  dessinerPlan(cid, entrees);
+}
+function htmlEtapeRaid(j, q, o) {
+  const n = ((j.data.q[q.id] || {}).o || {})[o.id] || 0;
+  const moiAussi = j.moi;
+  let geste = '';
+  if (moiAussi && cible(o) > 1) geste = `<div class="compteur" data-q="${q.id}" data-etape="${o.id}" data-max="${cible(o)}"><button type="button" data-d="-1" aria-label="Moins un">−</button><output>${n}/${cible(o)}</output><button type="button" data-d="1" aria-label="Plus un">+</button></div>`;
+  else if (moiAussi) geste = `<input type="checkbox" class="coche" data-q="${q.id}" data-etape="${o.id}" aria-label="Étape faite">`;
+  const objets = [];
+  if (o.mk) objets.push(o.mk);
+  for (const id of (o.t === 'plantItem' || o.t === 'useItem') ? (o.i || []).slice(0, 3) : []) if (!objets.includes(id)) objets.push(id);
+  const qi = o.q && J.objetsQuete[o.q];
+  return `<li>${geste}<div class="corps"><div class="d">${esc(o.d)}</div>${o.de && o.de !== o.d ? `<div class="de">${esc(o.de)}</div>` : ''}
+    ${o.p && o.p.length ? '' : '<div class="de">(pas de point précis sur le plan)</div>'}
+    ${objets.length || qi ? `<div class="objets-mini">${qi ? `<span class="objet-mini">${qi.ic ? `<img src="${esc(qi.ic)}" alt="">` : ''}<span>${esc(qi.n)}</span></span>` : ''}${objets.map(id => `<span class="objet-mini">${imgObjet(id, '')}<span>${esc(nomObjetCourt(id))}</span></span>`).join('')}</div>` : ''}</div></li>`;
+}
+$('#r-cartes').addEventListener('click', e => { const b = e.target.closest('[data-carte]'); if (!b) return; state.carte = b.dataset.carte; vuePlan.cle = ''; afficherRaid(); });
+$('#r-joueurs').addEventListener('click', e => { const b = e.target.closest('[data-avec]'); if (!b) return; const id = b.dataset.avec; state.avec.has(id) ? state.avec.delete(id) : state.avec.add(id); afficherRaid(); });
+$('#r-liste').addEventListener('change', e => {
+  const c = e.target.closest('.coche'); if (!c) return;
+  const qid = c.dataset.q, oid = c.dataset.etape, oui = c.checked;
+  modifier(p => { const v = p.q[qid]; if (!v || v.e !== 'a') return; v.o = v.o || {}; v.o[oid] = oui ? 1 : 0; });
+  if (oui) toast('Étape cochée.');
+});
+$('#r-liste').addEventListener('click', e => {
+  const c = e.target.closest('.compteur button'); if (!c) return;
+  const box = c.closest('.compteur'), qid = box.dataset.q, oid = box.dataset.etape, max = +box.dataset.max, d = +c.dataset.d;
+  modifier(p => { const v = p.q[qid]; if (!v || v.e !== 'a') return; v.o = v.o || {}; v.o[oid] = Math.max(0, Math.min(max, (v.o[oid] || 0) + d)); });
+});
+
+/* ---------- Plan de la carte (calage de tarkov.dev) ---------- */
+const vuePlan = { s: 1, tx: 0, ty: 0, cle: '', W: 0, H: 0, x0: 0, y0: 0 };
+function projeter(plan, x, z) {
+  const a = (plan.r || 0) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const rx = x * cos - z * sin, ry = x * sin + z * cos;
+  return [plan.t[0] * rx + plan.t[1], -plan.t[2] * ry + plan.t[3]];
+}
+function dessinerPlan(cid, entrees) {
+  const cadre = $('#plan'), c = J.cartes[cid], plan = c && c.plan;
+  $('#plan-info').innerHTML = '';
+  if (!plan || !plan.vb || !plan.b) {
+    cadre.style.height = 'auto';
+    cadre.innerHTML = '<p class="vide" style="margin:0;background:transparent;color:#CFE3EA">Pas de plan pour cette carte : suis la liste.</p>';
+    $('#plan-legende').innerHTML = '';
+    vuePlan.cle = '';
+    return;
+  }
+  cadre.style.height = '';
+  const [x1, y1] = projeter(plan, plan.b[0][0], plan.b[0][1]);
+  const [x2, y2] = projeter(plan, plan.b[1][0], plan.b[1][1]);
+  const x0 = Math.min(x1, x2), y0 = Math.min(y1, y2), W = Math.abs(x2 - x1), H = Math.abs(y2 - y1);
+  const ids = idsDuGroupe(groupeCarte(cid));
+  const points = [];
+  for (const { j, q, o, num } of entrees) for (const ob of o) for (const pt of ob.p || []) {
+    if (!ids.includes(pt[0])) continue;
+    const [px, py] = projeter(plan, pt[1], pt[2]);
+    if (points.some(x => x.num === num && Math.hypot(x.px - px, x.py - py) < 0.5)) continue;
+    points.push({ px, py, num, j, q, ob });
+  }
+  const sorties = (c.ex || []).filter(x => x[1] !== 'scav').map(x => ({ nom: x[0], f: x[1], p: projeter(plan, x[2], x[3]) }));
+  const marque = (pt, i) => `<g class="mk" data-i="${i}" transform="translate(${pt.px} ${pt.py})"><circle r="11" fill="${couleurJoueur(pt.j)}" stroke="#fff" stroke-width="2.5"/><text text-anchor="middle" dy="4">${pt.num}</text></g>`;
+  const sortie = (s, i) => `<g class="mk sortie" data-s="${i}" transform="translate(${s.p[0]} ${s.p[1]})"><rect x="-7" y="-7" width="14" height="14" rx="3" fill="${s.f === 'shared' ? '#E0A526' : '#2FBF71'}" stroke="#0b2730" stroke-width="2"/></g>`;
+  const cle = cid + '|' + plan.fichier;
+  cadre.innerHTML = `<div class="plan-monde" style="width:${W}px;height:${H}px"><img src="api/plan/${esc(plan.fichier)}" alt="Plan : ${esc(c.n)}" draggable="false">
+    <svg viewBox="${x0} ${y0} ${W} ${H}" preserveAspectRatio="none">${sorties.map(sortie).join('')}${points.map(marque).join('')}</svg></div>
+    <div class="plan-outils"><button type="button" data-z="1.5" aria-label="Zoomer">+</button><button type="button" data-z="0.667" aria-label="Dézoomer">−</button><button type="button" data-z="0" aria-label="Tout voir">⤢</button></div>`;
+  Object.assign(vuePlan, { W, H, x0, y0, points, sorties });
+  if (vuePlan.cle !== cle) { vuePlan.cle = cle; cadrer(); } else appliquerVue();
+  $('#plan-legende').innerHTML = (points.length ? participants().map(j => `<span><i class="joueur-pt" style="--c:${couleurJoueur(j)}"></i>${esc(j.nom)}</span>`).join('') : '<span>Aucun point de quête précis sur cette carte.</span>') +
+    (sorties.length ? '<span><i class="joueur-pt" style="--c:#2FBF71;border-radius:2px"></i>sortie PMC</span><span><i class="joueur-pt" style="--c:#E0A526;border-radius:2px"></i>sortie partagée</span>' : '');
+  $('#plan-info').textContent = points.length ? 'Touche un point pour voir ce qu\'il faut y faire.' : '';
+}
+function cadrer() {
+  const cadre = $('#plan');
+  const w = cadre.clientWidth, h = cadre.clientHeight;
+  if (!vuePlan.W || !w) return;
+  vuePlan.s = Math.min(w / vuePlan.W, h / vuePlan.H);
+  vuePlan.tx = (w - vuePlan.W * vuePlan.s) / 2;
+  vuePlan.ty = (h - vuePlan.H * vuePlan.s) / 2;
+  appliquerVue();
+}
+function appliquerVue() {
+  const monde = $('#plan .plan-monde'); if (!monde) return;
+  monde.style.transform = `translate(${vuePlan.tx}px, ${vuePlan.ty}px) scale(${vuePlan.s})`;
+  // Les points gardent la même taille à l'écran : on annule le zoom pour eux.
+  const k = 1 / vuePlan.s * (vuePlan.W / (monde.querySelector('svg').viewBox.baseVal.width || vuePlan.W));
+  for (const g of monde.querySelectorAll('.mk')) {
+    const t = g.getAttribute('transform').replace(/ scale\([^)]*\)/, '');
+    g.setAttribute('transform', `${t} scale(${k})`);
+  }
+}
+function zoomer(f, cx, cy) {
+  const cadre = $('#plan');
+  if (cx === undefined) { cx = cadre.clientWidth / 2; cy = cadre.clientHeight / 2; }
+  const smin = Math.min(cadre.clientWidth / vuePlan.W, cadre.clientHeight / vuePlan.H) * 0.8;
+  const s = Math.max(smin, Math.min(smin * 40, vuePlan.s * f));
+  vuePlan.tx = cx - (cx - vuePlan.tx) * s / vuePlan.s;
+  vuePlan.ty = cy - (cy - vuePlan.ty) * s / vuePlan.s;
+  vuePlan.s = s;
+  appliquerVue();
+}
+(function gestesPlan() {
+  const cadre = $('#plan');
+  const doigts = new Map();
+  let depart = null, bouge = false;
+  cadre.addEventListener('pointerdown', e => {
+    if (e.target.closest('.plan-outils')) return;
+    cadre.setPointerCapture(e.pointerId);
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    depart = { x: e.clientX, y: e.clientY, tx: vuePlan.tx, ty: vuePlan.ty, s: vuePlan.s, cible: e.target };
+    bouge = false;
+    if (doigts.size === 2) {
+      const [a, b] = [...doigts.values()];
+      depart.d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      depart.mx = (a[0] + b[0]) / 2; depart.my = (a[1] + b[1]) / 2;
+    }
+  });
+  cadre.addEventListener('pointermove', e => {
+    if (!doigts.has(e.pointerId) || !depart) return;
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const r = cadre.getBoundingClientRect();
+    if (doigts.size >= 2 && depart.d) {
+      const [a, b] = [...doigts.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top;
+      const s = Math.max(0.0001, depart.s * d / depart.d);
+      vuePlan.tx = mx - (depart.mx - r.left - depart.tx) * s / depart.s;
+      vuePlan.ty = my - (depart.my - r.top - depart.ty) * s / depart.s;
+      vuePlan.s = s; bouge = true;
+      appliquerVue();
+    } else if (doigts.size === 1) {
+      const dx = e.clientX - depart.x, dy = e.clientY - depart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) bouge = true;
+      if (bouge) { vuePlan.tx = depart.tx + dx; vuePlan.ty = depart.ty + dy; appliquerVue(); }
+    }
+  });
+  const fin = e => {
+    if (!doigts.has(e.pointerId)) return;
+    doigts.delete(e.pointerId);
+    if (!doigts.size && depart && !bouge) toucherPlan(depart.cible);
+    if (doigts.size === 1) { const [p] = doigts.values(); depart = { x: p[0], y: p[1], tx: vuePlan.tx, ty: vuePlan.ty, s: vuePlan.s }; bouge = true; }
+    if (!doigts.size) depart = null;
+  };
+  cadre.addEventListener('pointerup', fin);
+  cadre.addEventListener('pointercancel', fin);
+  cadre.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = cadre.getBoundingClientRect();
+    zoomer(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  cadre.addEventListener('click', e => {
+    const b = e.target.closest('[data-z]'); if (!b) return;
+    const f = +b.dataset.z;
+    if (!f) cadrer(); else zoomer(f);
+  });
+  window.addEventListener('resize', () => { if (state.vue === 'raid') cadrer(); });
+})();
+function toucherPlan(el) {
+  const g = el && el.closest && el.closest('.mk');
+  if (!g) return;
+  if (g.dataset.s !== undefined) {
+    const s = vuePlan.sorties[+g.dataset.s];
+    $('#plan-info').innerHTML = `<b>Sortie : ${esc(s.nom)}</b>${s.f === 'shared' ? ' (partagée avec les scavs)' : ''}`;
+    return;
+  }
+  const pt = vuePlan.points[+g.dataset.i];
+  if (!pt) return;
+  const memes = vuePlan.points.filter(x => x.num === pt.num && x.ob.id === pt.ob.id).length;
+  $('#plan-info').innerHTML = `<b>${pt.num}. ${esc(pt.q.n)}</b> : ${esc(pt.ob.d)}${memes > 1 ? ` <span class="badge">un des ${memes} endroits possibles</span>` : ''}${participants().length > 1 ? ' · ' + esc(pt.j.nom) : ''}`;
+}
+
+/* =====================================================================
+   Navigation
+   ===================================================================== */
+const VUES = ['quetes', 'raid', 'objets', 'planque', 'equipe'];
+function montrerVue() {
+  const v = location.hash.slice(1);
+  state.vue = VUES.includes(v) ? v : 'quetes';
+  for (const nom of VUES) $('#vue-' + nom).hidden = nom !== state.vue;
+  for (const a of $$('nav.onglets a')) { if (a.dataset.vue === state.vue) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  toutAfficher();
+  if (state.vue === 'raid') requestAnimationFrame(cadrer);
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', montrerVue);
+
+/* =====================================================================
+   Écran de connexion : affiché quand le serveur répond « connexion requise ». L'appli ne quitte jamais son adresse.
+   ===================================================================== */
+function ecranConnexion(message) {
+  state.mode = 'connexion';
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  document.body.classList.add('hors');
+  $('#ecran-connexion').hidden = false;
+  $('#cx-err').textContent = message || '';
+  $('#cx-mdp').value = '';
+  if (!$('#cx-email').value) $('#cx-email').focus(); else $('#cx-mdp').focus();
+}
+$('#f-cx').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, err = $('#cx-err'), bouton = $('#cx-ok');
+  if (!f.email.value.trim() || !f.motDePasse.value) { err.textContent = 'Indique ton e-mail et ton mot de passe.'; return; }
+  bouton.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch('api/connexion', { method: 'POST', credentials: 'same-origin', headers: ENTETES,
+      body: JSON.stringify({ email: f.email.value.trim(), motDePasse: f.motDePasse.value }) });
+    if (r.ok) { location.reload(); return; }
+    const j = await r.json().catch(() => ({}));
+    err.textContent = j.erreur || 'La connexion n\'a pas marché. Réessaie.';
+    f.motDePasse.value = ''; f.motDePasse.focus();
+  } catch { err.textContent = 'Pas de connexion à internet. Réessaie.'; }
+  bouton.disabled = false;
+});
+$('#b-deconnexion').addEventListener('click', async () => {
+  if (!await confirmer('Te déconnecter ?', 'Tu seras aussi déconnecté de « Mes applis » et des autres applis tuhiva.fr sur cet appareil.', 'Se déconnecter')) return;
+  try { await fetch('api/deconnexion', { method: 'POST', credentials: 'same-origin', headers: ENTETES, body: '{}' }); }
+  catch { /* on recharge quand même */ }
+  location.reload();
+});
+
+function attente(texte) {
+  const z = $('#ecran-attente');
+  z.hidden = !texte; z.textContent = texte || '';
+}
+(async function demarrer() {
+  attente('Chargement…');
+  try {
+    prendre(await lireTout());
+  } catch (e) {
+    attente('');
+    if (e.message === 'connexion') { ecranConnexion(e.message401 && e.message401 !== 'Connexion requise' ? e.message401 : ''); return; }
+    attente('Le serveur ne répond pas. Vérifie ta connexion à internet puis recharge la page.');
+    return;
+  }
+  if (state.env === 'test') { $('#envbar').hidden = false; $('#envbar').textContent = 'Version de test : les données sont séparées de la vraie appli.'; }
+  attente('Chargement des quêtes du jeu…');
+  try { await chargerJeu(); } catch (e) { attente(e.message); return; }
+  attente('');
+  montrerVue();
+})();
+</script>
+</body>
+</html>
