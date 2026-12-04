@@ -197,8 +197,13 @@ section.vue{padding-top:6px}
 .lien-wiki[hidden]{display:none}
 #dlg-wiki{width:min(1100px,100%)}
 #dlg-wiki .cadre{display:flex;flex-direction:column;gap:10px;height:92vh}
-.wiki-vue{flex:1;min-height:0;overflow:auto;border-radius:14px;background:#163238;touch-action:pan-x pan-y pinch-zoom}
-.wiki-vue img{display:block;width:100%;height:auto;max-width:none}
+.wiki-vue{flex:1;min-height:0;overflow:auto;border-radius:14px;background:#163238;touch-action:pan-x pan-y pinch-zoom;display:flex;cursor:grab;overscroll-behavior:contain}
+.wiki-vue.tire{cursor:grabbing}
+.wiki-vue img{display:block;flex:none;margin:auto;height:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+@media (min-width:900px){
+  #dlg-wiki{width:100vw;max-width:100vw;height:100vh;max-height:100vh;margin:0;border-radius:0}
+  #dlg-wiki .cadre{height:100vh;max-height:100vh;padding:14px 20px 12px}
+}
 .wiki-outils{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .wiki-credit{margin:0;font-size:12.5px;line-height:17px;color:var(--ink-3)}
 .wiki-credit a{color:var(--ink-2)}
@@ -764,8 +769,8 @@ function afficherHero() {
 
 /* ---------- Cartes du wiki français (gardées par le serveur) ---------- */
 let WIKI = null;
-const ZOOMS = [1, 1.5, 2, 3, 4];
-const wikiVue = { nn: '', i: 0, z: 0 };
+const wikiVue = { nn: '', i: 0, k: 1 };   // k : zoom (1 = toute la carte dans la fenêtre)
+const ZOOM_MAX = 8;
 async function chargerWiki() {
   if (state.mode !== 'serveur') return;
   try {
@@ -781,17 +786,34 @@ function montrerWiki() {
   $('#dw-choix').innerHTML = w.images.map((x, i) => `<button class="puce-f" type="button" data-wiki-i="${i}" aria-pressed="${i === wikiVue.i}">${esc(x.titre)}</button>`).join('');
   const img = $('#dw-img');
   if (img.dataset.f !== im.f) { img.dataset.f = im.f; img.src = im.url || 'api/wiki/' + encodeURIComponent(im.f); img.alt = 'Carte ' + im.titre; }
-  img.style.width = (ZOOMS[wikiVue.z] * 100) + '%';
-  $('#dw-zoom').textContent = ZOOMS[wikiVue.z] === 1 ? 'Écarte deux doigts ou touche + pour zoomer' : `Zoom × ${ZOOMS[wikiVue.z]}`;
+  img.dataset.l = im.l || 0; img.dataset.h = im.h || 0;
+  tailleWiki();
   $('#dw-credit').innerHTML = `Image : <a href="${esc(im.source || w.lien)}" target="_blank" rel="noopener noreferrer">${esc(im.titre)}</a>, page « <a href="${esc(w.lien)}" target="_blank" rel="noopener noreferrer">${esc(w.page)}</a> » du wiki Escape from Tarkov (Fandom), licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA</a>. Copie gardée par l'appli.`;
 }
-function zoomWiki(sens) {
-  const vue = $('#dw-vue'), avant = ZOOMS[wikiVue.z];
-  wikiVue.z = Math.max(0, Math.min(ZOOMS.length - 1, wikiVue.z + sens));
-  const k = ZOOMS[wikiVue.z] / avant;
-  const cx = vue.scrollLeft + vue.clientWidth / 2, cy = vue.scrollTop + vue.clientHeight / 2;
-  montrerWiki();
-  vue.scrollLeft = cx * k - vue.clientWidth / 2; vue.scrollTop = cy * k - vue.clientHeight / 2;
+function tailleWiki() {
+  // k = 1 : la carte entière tient dans la fenêtre (largeur ou hauteur, selon sa forme)
+  const vue = $('#dw-vue'), img = $('#dw-img');
+  const l = +img.dataset.l || img.naturalWidth || 1, h = +img.dataset.h || img.naturalHeight || 1;
+  const base = Math.min(vue.clientWidth, vue.clientHeight * l / h) || vue.clientWidth;
+  img.style.width = Math.round(base * wikiVue.k) + 'px';
+  const souris = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  $('#dw-zoom').textContent = wikiVue.k <= 1.001
+    ? (souris ? 'Molette pour zoomer, clic maintenu pour te déplacer' : 'Écarte deux doigts ou touche + pour zoomer')
+    : `Zoom × ${wikiVue.k.toFixed(1).replace('.0', '').replace('.', ',')}`;
+}
+function zoomWiki(facteur, x, y) {
+  // x, y : point de la fenêtre qui reste sous la souris (par défaut, le centre)
+  const vue = $('#dw-vue'), avant = wikiVue.k;
+  wikiVue.k = Math.max(1, Math.min(ZOOM_MAX, avant * facteur));
+  const k = wikiVue.k / avant;
+  if (k === 1) return;
+  const px = x ?? vue.clientWidth / 2, py = y ?? vue.clientHeight / 2;
+  const img = $('#dw-img'), r0 = img.getBoundingClientRect(), rv = vue.getBoundingClientRect();
+  const ix = rv.left + px - r0.left, iy = rv.top + py - r0.top;   // point sur l'image, avant le zoom
+  tailleWiki();
+  const r1 = img.getBoundingClientRect();
+  vue.scrollLeft += (r1.left + ix * k) - (rv.left + px);
+  vue.scrollTop += (r1.top + iy * k) - (rv.top + py);
 }
 
 /* ---------- Quêtes ---------- */
@@ -1037,16 +1059,41 @@ document.addEventListener('click', e => {
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 $('#r-wiki').addEventListener('click', () => {
   if (!WIKI || !WIKI[state.carte]) return;
-  if (wikiVue.nn !== state.carte) Object.assign(wikiVue, { nn: state.carte, i: 0, z: 0 });
-  montrerWiki();
+  if (wikiVue.nn !== state.carte) Object.assign(wikiVue, { nn: state.carte, i: 0, k: 1 });
   $('#dlg-wiki').showModal();
+  montrerWiki();
 });
 $('#dlg-wiki').addEventListener('click', e => {
   const c = e.target.closest('[data-wiki-i]');
-  if (c) { wikiVue.i = +c.dataset.wikiI; wikiVue.z = 0; montrerWiki(); $('#dw-vue').scrollTo(0, 0); return; }
+  if (c) { wikiVue.i = +c.dataset.wikiI; wikiVue.k = 1; montrerWiki(); $('#dw-vue').scrollTo(0, 0); return; }
   const z = e.target.closest('[data-zoom]');
-  if (z) zoomWiki(+z.dataset.zoom);
+  if (z) zoomWiki(+z.dataset.zoom > 0 ? 1.5 : 1 / 1.5);
 });
+$('#dw-img').addEventListener('load', tailleWiki);
+addEventListener('resize', () => { if ($('#dlg-wiki').open) tailleWiki(); });
+// Molette : zoom autour de la souris
+$('#dw-vue').addEventListener('wheel', e => {
+  e.preventDefault();
+  const rv = e.currentTarget.getBoundingClientRect();
+  const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  zoomWiki(Math.exp(-Math.max(-300, Math.min(300, d)) * 0.0018), e.clientX - rv.left, e.clientY - rv.top);
+}, { passive: false });
+// Clic maintenu : la « main » déplace la carte (souris seulement ; au doigt, le défilement normal suffit)
+{
+  const vue = $('#dw-vue'); let prise = null;
+  vue.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    prise = { x: e.clientX, y: e.clientY, sl: vue.scrollLeft, st: vue.scrollTop };
+    vue.setPointerCapture(e.pointerId); vue.classList.add('tire'); e.preventDefault();
+  });
+  vue.addEventListener('pointermove', e => {
+    if (!prise) return;
+    vue.scrollLeft = prise.sl - (e.clientX - prise.x); vue.scrollTop = prise.st - (e.clientY - prise.y);
+  });
+  const lacher = () => { prise = null; vue.classList.remove('tire'); };
+  vue.addEventListener('pointerup', lacher); vue.addEventListener('pointercancel', lacher);
+  vue.addEventListener('dblclick', e => { const rv = vue.getBoundingClientRect(); zoomWiki(2, e.clientX - rv.left, e.clientY - rv.top); });
+}
 $('#q-marchands').addEventListener('click', e => {
   const b = e.target.closest('[data-marchand]'); if (!b) return;
   state.marchandQ = b.dataset.marchand;
