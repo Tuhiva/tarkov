@@ -11,7 +11,7 @@ Choix de Tuhiva (03/12/2026) :
 - Nom « Quêtes Tarkov » (court « Tarkov »), adresses tarkov.tuhiva.fr / tarkov-test.tuhiva.fr, dépôt Tuhiva/tarkov, tuile kaki sur le portail.
 - Avec des amis (groupe `tarkov` du portail) : chacun a sa progression et voit celle des autres.
 - Données de tarkov.dev, mode **PvE**.
-- Ses quêtes en cours arrivent par captures d'écran. Il veut les trouver déjà dans l'appli (04/12/2026) : `DEPART_QUETES` / `DEPART_FACTION` dans `server.py`, envoyées (`depart` de `GET /api/data`) à un compte admin qui n'a encore aucune quête ; la page (`mettreDepart`) les marque en cours une seule fois. Sinon : « Ajouter mes quêtes en cours » (coller les noms).
+- Ses quêtes en cours arrivent par captures d'écran. Il veut les trouver déjà dans l'appli (04/12/2026) : `DEPART_QUETES` / `DEPART_FACTION` dans `server.py`, envoyées (`depart` de `GET /api/data`) à un compte admin qui n'a encore aucune quête ; la page (`mettreDepart`) les marque en cours une seule fois. Sinon : « Ajouter mes quêtes en cours » (coller les noms). Reconnaissance (`chercherQuete`) : nom exact, début, morceau, puis fautes de frappe (`procheQuete` : paires de lettres, ressemblance ≥ 0,6 et nettement devant la suivante, même numéro de partie) ; la page affiche alors « tu as écrit … vérifie ».
 - Onglet Raid : liste ET plan de la carte.
 - Objets FIR : pour les quêtes en cours, à venir et la planque (pas le Kappa).
 - Noms en français, avec le nom anglais à côté.

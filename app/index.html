@@ -1111,14 +1111,32 @@ function chercherQuete(ligne, p) {
   const qs = J.quetes.filter(q => faction(p, q));
   return qs.find(q => cleTexte(q.n) === k || cleTexte(q.e) === k) ||
     qs.find(q => cleTexte(q.n).startsWith(k) || cleTexte(q.e).startsWith(k)) ||
-    (k.length >= 5 ? qs.find(q => cleTexte(q.n).includes(k) || cleTexte(q.e).includes(k)) : null) || null;
+    (k.length >= 5 ? qs.find(q => cleTexte(q.n).includes(k) || cleTexte(q.e).includes(k)) : null) ||
+    (k.length >= 5 ? procheQuete(k, qs) : null) || null;
+}
+// Fautes de frappe : on compare les paires de lettres (« Sauvr la tope » ≈ « Sauver la taupe »).
+function paires(t) { const p = new Map(); t = t.replace(/ /g, ''); for (let i = 0; i < t.length - 1; i++) { const b = t.slice(i, i + 2); p.set(b, (p.get(b) || 0) + 1); } return p; }
+function ressemblance(a, b) {
+  const pa = paires(a), pb = paires(b); let commun = 0, na = 0, nb = 0;
+  for (const v of pa.values()) na += v;
+  for (const [k, v] of pb) { nb += v; commun += Math.min(v, pa.get(k) || 0); }
+  return na + nb ? 2 * commun / (na + nb) : 0;
+}
+function procheQuete(k, qs) {
+  // La plus ressemblante, si elle ressemble assez et nettement plus que la suivante (sinon on ne devine pas)
+  const nums = k.match(/\d+/g) || [];       // « Partie 5 » : seulement les quêtes qui ont ce numéro
+  const memesNums = q => nums.every(n => [q.n, q.e].some(t => (cleTexte(t).match(/\d+/g) || []).includes(n)));
+  if (nums.length) qs = qs.filter(memesNums);
+  const notes = qs.map(q => [Math.max(ressemblance(k, cleTexte(q.n)), ressemblance(k, cleTexte(q.e))), q]).sort((a, b) => b[0] - a[0]);
+  const un = notes[0], deux = notes.find(x => un && cleTexte(x[1].e) !== cleTexte(un[1].e));   // deux quêtes du même nom : une seule
+  return un && un[0] >= 0.6 && (!deux || un[0] - deux[0] >= 0.15) ? un[1] : null;
 }
 function lireImport() {
   const p = progression();
   const lignes = $('#di-texte').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 80);
   const res = lignes.map(l => ({ l, q: chercherQuete(l, p) }));
   $('#di-res').innerHTML = res.map((r, i) => r.q
-    ? `<li><input type="checkbox" class="coche" data-i="${i}" ${etatQ(p, r.q.id) === 'a' ? 'disabled' : 'checked'}><span><b>${esc(r.q.n)}</b>${r.q.e !== r.q.n ? ` <span class="lu">(${esc(r.q.e)})</span>` : ''}<br><span class="lu">${esc(marchand(r.q.m).n)}${etatQ(p, r.q.id) === 'a' ? ' · déjà en cours' : ''}${cleTexte(r.l) !== cleTexte(r.q.n) && cleTexte(r.l) !== cleTexte(r.q.e) ? ' · lu : « ' + esc(r.l) + ' »' : ''}</span></span></li>`
+    ? `<li><input type="checkbox" class="coche" data-i="${i}" ${etatQ(p, r.q.id) === 'a' ? 'disabled' : 'checked'}><span><b>${esc(r.q.n)}</b>${r.q.e !== r.q.n ? ` <span class="lu">(${esc(r.q.e)})</span>` : ''}<br><span class="lu">${esc(marchand(r.q.m).n)}${etatQ(p, r.q.id) === 'a' ? ' · déjà en cours' : ''}${cleTexte(r.l) !== cleTexte(r.q.n) && cleTexte(r.l) !== cleTexte(r.q.e) ? ' · tu as écrit : « ' + esc(r.l) + ' », vérifie que c\'est la bonne' : ''}</span></span></li>`
     : `<li><span class="rate">Pas trouvée : « ${esc(r.l)} »</span></li>`).join('');
   lireImport.res = res;
   majBoutonImport();
