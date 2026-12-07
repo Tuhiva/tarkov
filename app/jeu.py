@@ -145,6 +145,12 @@ def construire(brut):
                 req.append([r["task"], "".join(STATUTS.get(s, "") for s in r.get("status") or []) or "c"])
         if req:
             q["r"] = req
+        tl = []
+        for r in t.get("traderRequirements") or []:     # niveau (ou réputation) de marchand demandé
+            if isinstance(r, dict) and r.get("trader") and isinstance(r.get("value"), (int, float)):
+                tl.append([r["trader"], "r" if r.get("requirementType") == "reputation" else "l", r["value"]])
+        if tl:
+            q["tl"] = tl
         cles = []
         for nk in t.get("neededKeys") or []:
             ks, _ = liste_objets(nk.get("keys"))

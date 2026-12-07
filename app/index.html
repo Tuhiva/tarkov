@@ -263,6 +263,13 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
 .import-res li:first-child{border-top:0}
 .import-res .lu{font-size:13px;color:var(--ink-3)}
 .import-res .rate{color:var(--danger)}
+.debloque{background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin:4px 0 12px}
+.debloque ul,.debloque-liste{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.debloque-liste{margin:0 0 8px}
+.achats{background:var(--surface);border-radius:18px;padding:12px 16px;margin:4px 0 10px;display:flex;gap:18px;flex-wrap:wrap}
+.achats div{min-width:84px}
+.achats b{display:block;font:600 26px/1.1 var(--cond);color:var(--mer)}
+.achats span{font-size:13px;color:var(--ink-3)}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
 .sugg[hidden]{display:none}
 .sugg .meta{flex:none}
@@ -402,6 +409,7 @@ body.hors main,body.hors nav.onglets,body.hors .sync,body.hors #hero{display:non
       <button class="puce-f" type="button" data-src="v" aria-pressed="true">Quêtes à venir</button>
       <button class="puce-f" type="button" data-src="p" aria-pressed="true">Planque</button>
       <button class="puce-f" type="button" data-src="fir" aria-pressed="true">Trouvés en raid seulement</button>
+      <button class="puce-f" type="button" data-src="cache" aria-pressed="false">Cacher ce que j'ai déjà</button>
     </div>
     <input class="recherche" type="search" id="o-recherche" placeholder="Chercher un objet" autocomplete="off" aria-label="Chercher un objet">
     <div id="l-objets"></div>
@@ -551,7 +559,7 @@ const state = {
   moi: null, joueurs: [], jeuEtat: null,
   rev: 0, attente: [], envoi: null, horsligne: false,
   vue: 'quetes', filtreQ: 'a', rechercheQ: '', rechercheO: '',
-  sources: { a: true, v: true, p: true, fir: true },
+  sources: { a: true, v: true, p: true, fir: true, cache: false },
   carte: null, avec: new Set(), modeRaid: 'plan', marchandQ: '',
 };
 let J = null;            // données du jeu
@@ -631,6 +639,16 @@ function marquer(p, id, e) {
   const avant = p.q[id] || {};
   p.q[id] = e === 'a' ? { e: 'a', o: avant.o || {} } : { e: 't', d: aujourdhui() };
   return n;
+}
+function exigencesMarchand(q) {
+  return (q.tl || []).map(([m, t, v]) => `${marchand(m).n} ${t === 'r' ? 'réputation ' + String(v).replace('.', ',') : 'niveau ' + v}`);
+}
+function texteDeblocage(q) {
+  const bits = [marchand(q.m).n];
+  if (q.lv > 1) bits.push('il faut être niveau ' + q.lv);
+  const tl = exigencesMarchand(q);
+  if (tl.length) bits.push('il faut ' + tl.join(', ') + ' chez le marchand');
+  return bits.join(' · ');
 }
 function aujourdhui() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
@@ -986,17 +1004,22 @@ function afficherQuete() {
   const meta = [marchand(q.m).n];
   if (q.c) meta.push(nomCarte(q.c));
   meta.push('niveau ' + (q.lv || 1) + ' minimum');
+  for (const t of exigencesMarchand(q)) meta.push(t);
   if (q.f) meta.push(q.f + ' seulement');
   $('#dq-meta').innerHTML = esc(meta.join(' · ')) + (q.k ? ' <span class="badge">Kappa</span>' : '') + (q.lk ? ' <span class="badge">Lightkeeper</span>' : '') +
     ' ' + (e === 'a' ? '<span class="badge att">en cours</span>' : e === 't' ? '<span class="badge ok">terminée</span>' : disponible(p, q) ? '<span class="badge">disponible</span>' : '<span class="badge rouge">pas encore débloquée</span>');
   const corps = [];
+  const deb = state.debloquees && state.debloquees.id === id ? state.debloquees.liste : null;
+  if (deb && e === 't') corps.push(deb.length
+    ? `<div class="debloque"><b>${deb.length > 1 ? `${deb.length} nouvelles quêtes débloquées` : 'Nouvelle quête débloquée'}</b><ul>${deb.map(sid => { const s = Q.get(sid); return `<li><button class="lien" type="button" data-quete="${sid}">${esc(s.n)}</button><br><span class="meta">${esc(texteDeblocage(s))}${s.lv > progression().niveau ? ' <span class="badge rouge">niveau trop bas</span>' : ''}</span></li>`; }).join('')}</ul></div>`
+    : '<div class="debloque"><b>Aucune nouvelle quête débloquée</b><br><span class="meta">Les suivantes attendent encore une autre quête.</span></div>');
   corps.push(`<ul class="etapes">${q.o.map(o => htmlEtape(q, o, p)).join('')}</ul>`);
   const cles = (q.cl || []).filter(([, ks]) => ks.length);
   if (cles.length) corps.push(`<h3 style="font:600 17px var(--cond);margin:14px 0 4px">Clés utiles</h3><div class="objets-mini">${cles.flatMap(([c, ks]) => ks.map(k => `<span class="objet-mini">${imgObjet(k, '')}<span>${esc(nomObjetCourt(k))}${c ? ' (' + esc(nomCarte(c)) + ')' : ''}</span></span>`)).join('')}</div>`);
   const avant = (q.r || []).filter(([rid]) => Q.has(rid)).map(([rid]) => `<button class="lien" type="button" data-quete="${rid}">${esc(Q.get(rid).n)}</button>`);
   if (avant.length) corps.push(`<p class="meta" style="margin-top:12px">Vient après : ${avant.join(', ')}</p>`);
-  const apres = (SUITES.get(id) || []).filter(sid => faction(p, Q.get(sid))).map(sid => `<button class="lien" type="button" data-quete="${sid}">${esc(Q.get(sid).n)}</button>`);
-  if (apres.length) corps.push(`<p class="meta">Débloque : ${apres.join(', ')}</p>`);
+  const apres = (SUITES.get(id) || []).filter(sid => faction(p, Q.get(sid)));
+  if (apres.length && !deb) corps.push(`<p class="meta" style="margin-bottom:2px">Débloque :</p><ul class="debloque-liste">${apres.map(sid => { const s = Q.get(sid); return `<li><button class="lien" type="button" data-quete="${sid}">${esc(s.n)}</button> <span class="meta">${esc(texteDeblocage(s))}</span></li>`; }).join('')}</ul>`);
   const amis = state.joueurs.filter(x => !x.moi && etatQ(x.data, id));
   if (amis.length) corps.push(`<p class="meta">${amis.map(a => `<i class="joueur-pt" style="--c:${couleurJoueur(a)}"></i>${esc(a.nom)} : ${etatQ(a.data, id) === 'a' ? 'en cours (' + avancement(a.data, q).join('/') + ')' : 'terminée'}`).join(' · ')}</p>`);
   if (q.w) corps.push(`<p class="meta"><a href="${esc(q.w)}" target="_blank" rel="noopener">Voir la quête sur le wiki (en anglais)</a></p>`);
@@ -1022,10 +1045,17 @@ $('#dlg-quete').addEventListener('click', e => {
   if (g) {
     const geste = g.dataset.geste;
     let n = 0;
+    const p0 = progression();
+    const dispoAvant = new Set(J.quetes.filter(q => disponible(p0, q)).map(q => q.id));
     modifier(p => {
       if (geste === 'x') delete p.q[id];
       else n = marquer(p, id, geste);
     });
+    state.debloquees = null;
+    if (geste === 't') {
+      const p1 = progression();
+      state.debloquees = { id, liste: J.quetes.filter(q => disponible(p1, q) && !dispoAvant.has(q.id)).map(q => q.id) };
+    }
     if (n) toast(`${pluriel(n, 'quête précédente notée terminée', 'quêtes précédentes notées terminées')}.`);
     else if (geste === 't') toast('Bravo, quête terminée !');
     afficherQuete();
@@ -1263,7 +1293,11 @@ function afficherObjets() {
     return;
   }
   const restants = besoins.filter(b => b.reste > 0).length;
-  $('#l-objets').innerHTML = `<p class="note-bas" style="margin:4px 4px 8px">${pluriel(restants, 'objet')} encore à trouver, ${pluriel(besoins.length - restants, 'déjà réuni', 'déjà réunis')}.</p>
+  const pieces = besoins.reduce((t, b) => t + b.reste, 0), piecesFir = besoins.filter(b => b.fir).reduce((t, b) => t + b.reste, 0);
+  const urgentes = besoins.filter(b => b.urgent).reduce((t, b) => t + b.reste, 0);
+  const resume = `<div class="achats" aria-label="Ce qu'il te reste à trouver"><div><b>${pieces}</b><span>pièces à trouver</span></div><div><b>${piecesFir}</b><span>dont trouvées en raid</span></div><div><b>${urgentes}</b><span>pour tes quêtes en cours</span></div></div>`;
+  if (state.sources.cache) besoins = besoins.filter(b => b.reste > 0);
+  $('#l-objets').innerHTML = resume + `<p class="note-bas" style="margin:4px 4px 8px">${pluriel(restants, 'objet différent', 'objets différents')} encore à trouver${state.sources.cache ? '' : ', ' + pluriel(besoins.length - restants, 'déjà réuni', 'déjà réunis')}. Touche + quand tu en ramasses un.</p>
     <ul class="liste">${besoins.slice(0, 400).map(b => {
       const o = objet(b.id);
       const srcs = b.sources.map(([s, n]) => esc(s) + (n > 1 ? ` (${n})` : '')).join(' · ');
