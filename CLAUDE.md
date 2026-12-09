@@ -80,3 +80,7 @@ Ligne `tarkov` dans `applis.json` du dépôt Tuhiva/portail (`acces: appli`, por
 - `app/server.py` : serveur Python sans dépendance. `app/jeu.py` : lecture des données de tarkov.dev.
 - `tests/check.py`, `tests/exemple/`, `deploy/`, `tarkov.sh` (installation : services, Caddy `/etc/caddy/tarkov.caddy`, `copier-donnees`).
 - **Jamais dans Git** : les données (`/srv/apps/tarkov*/donnees`).
+
+## Polices
+
+**Polices dans la page, plus rien chez Google** (demande de Tuhiva, 09/12/2026) : `<style id="polices">` en tête de la page, polices en `data:` (paquets npm @fontsource, licence SIL OFL, caractères latins), CSP `font-src data:`. Pas en fichiers à part, parce que la mise à jour automatique n'installe que sa liste de fichiers. La page porte un `ETag` : un téléphone qui l'a déjà reçoit 304.
